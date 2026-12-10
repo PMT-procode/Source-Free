@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="assets/banner.png" alt="SOURCE FREE" width="100%" />
+  <img src="banner%202.png" alt="SOURCE FREE" width="100%" />
 </p>
 
 <p align="center">
-  <img src="assets/ribbon.svg" alt="Free Roblox script sources - Full source code - No key system - Updated regularly" width="100%" />
+  <img src="ribbon.svg" alt="Free Roblox script sources - Full source code - No key system - Updated regularly" width="100%" />
 </p>
 
 <p align="center">
@@ -27,13 +27,13 @@
   <a href="#disclaimer">Disclaimer</a>
 </p>
 
-<img src="assets/divider.svg" alt="" width="100%" />
+<img src="divider.svg" alt="" width="100%" />
 
 ## About
 
 **Source-Free** is a free, open collection of Roblox script sources: script hubs, game scripts, a UI library, and tools. Everything is full source code with no key system — take it, learn from it, build on it. New sources are added regularly, so stop by for updates.
 
-<img src="assets/divider.svg" alt="" width="100%" />
+<img src="divider.svg" alt="" width="100%" />
 
 ## Layout
 
@@ -71,6 +71,6 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/PMT-procode/Source-Fr
 
 For educational purposes only. Using scripts may violate Roblox's Terms of Service and can result in moderation action on your account. Use at your own risk. Not affiliated with Roblox Corporation.
 
-<img src="assets/wave.svg" alt="" width="100%" />
+<img src="wave.svg" alt="" width="100%" />
 
 <p align="center"><sub>Built by <a href="https://github.com/PMT-procode">PMT-procode</a> · Source-Free © 2026 · Free to use</sub></p>
