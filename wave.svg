@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 140" preserveAspectRatio="none">
+  <g>
+    <path d="M0,80 C120,40 240,40 360,80 C480,120 600,120 720,80 C840,40 960,40 1080,80 C1200,120 1320,120 1440,80 L1440,140 L0,140 Z" fill="#8FA9BF" opacity="0.22"/>
+    <path d="M1440,80 C1560,40 1680,40 1800,80 C1920,120 2040,120 2160,80 C2280,40 2400,40 2520,80 C2640,120 2760,120 2880,80 L2880,140 L1440,140 Z" fill="#8FA9BF" opacity="0.22"/>
+    <animateTransform attributeName="transform" type="translate" from="0 0" to="-1440 0" dur="14s" repeatCount="indefinite"/>
+  </g>
+  <g>
+    <path d="M0,95 C160,65 320,65 480,95 C640,125 800,125 960,95 C1120,65 1280,65 1440,95 L1440,140 L0,140 Z" fill="#0D1117" opacity="0.9"/>
+    <path d="M1440,95 C1600,65 1760,65 1920,95 C2080,125 2240,125 2400,95 C2560,65 2720,65 2880,95 L2880,140 L1440,140 Z" fill="#0D1117" opacity="0.9"/>
+    <animateTransform attributeName="transform" type="translate" from="0 0" to="-1440 0" dur="9s" repeatCount="indefinite"/>
+  </g>
+</svg>

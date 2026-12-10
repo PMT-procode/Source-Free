@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 8" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0D1117" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#0D1117" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#0D1117" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8FA9BF" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#8FA9BF"/>
+      <stop offset="1" stop-color="#8FA9BF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="2" y="3" fill="url(#base)"/>
+  <rect width="180" height="2" y="3" fill="url(#shine)" transform="translate(-180,0)">
+    <animateTransform attributeName="transform" type="translate" from="-180 0" to="800 0" dur="4s" repeatCount="indefinite"/>
+  </rect>
+</svg>

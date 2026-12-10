@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 36" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="ribshine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="36" rx="8" fill="#0D1117"/>
+  <g font-family="Verdana, Arial, sans-serif" font-size="12" font-weight="bold" fill="#8FA9BF">
+    <text x="0" y="22" textLength="800" lengthAdjust="spacing">FREE ROBLOX SCRIPT SOURCES  •  FULL SOURCE CODE  •  NO KEY SYSTEM  •  UPDATED REGULARLY  •</text>
+    <text x="800" y="22" textLength="800" lengthAdjust="spacing">FREE ROBLOX SCRIPT SOURCES  •  FULL SOURCE CODE  •  NO KEY SYSTEM  •  UPDATED REGULARLY  •</text>
+    <animateTransform attributeName="transform" type="translate" from="0 0" to="-800 0" dur="16s" repeatCount="indefinite"/>
+  </g>
+  <rect x="0" y="0" width="220" height="36" rx="8" fill="url(#ribshine)">
+    <animateTransform attributeName="transform" type="translate" from="-260 0" to="820 0" dur="5s" repeatCount="indefinite"/>
+  </rect>
+</svg>
