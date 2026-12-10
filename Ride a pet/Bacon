@@ -1,0 +1,2593 @@
+-- by trieu , vinh is a scamer
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+local TeleportService = game:GetService("TeleportService")
+local CollectionService = game:GetService("CollectionService")
+local VirtualUser = game:GetService("VirtualUser")
+local HttpService = game:GetService("HttpService")
+local LP = Players.LocalPlayer
+local PG = LP:WaitForChild("PlayerGui")
+
+local Remotes = RS:WaitForChild("Remotes", 30)
+local RemGame = Remotes and Remotes:WaitForChild("Game", 30)
+local GDFolder = RS:WaitForChild("GameData", 30)
+local ServerData = RS:WaitForChild("ServerData", 20)
+
+local UNP = table.unpack or unpack
+
+local function Req(name)
+	local ok, res = pcall(function()
+		return require(GDFolder:WaitForChild(name, 10))
+	end)
+	if ok and type(res) == "table" then
+		return res
+	end
+	return {}
+end
+
+local EggsD = Req("Eggs")
+local PetsD = Req("Pets")
+local FoodsD = Req("Foods")
+local ShopD = Req("Shop")
+local GD = Req("General")
+
+local ROrder = {"Common", "Rare", "Epic", "Legendary", "Mythic", "Divine", "Ethereal"}
+local RIndex = {}
+for i, r in ipairs(ROrder) do
+	RIndex[r] = i
+end
+
+local function EggLuckOf(key)
+	local e = EggsD[key]
+	if e and e.Luck ~= nil then
+		return tonumber(e.Luck) or 0
+	end
+	return 0
+end
+local function EggRarityOf(key)
+	local e = EggsD[key]
+	if e and e.Rarity then
+		return e.Rarity
+	end
+	return "Common"
+end
+local function EggScore(key)
+	return EggLuckOf(key) * 1000 + (RIndex[EggRarityOf(key)] or 0)
+end
+
+local function New(cls, props, parent)
+	local o = Instance.new(cls)
+	for k, v in pairs(props) do
+		o[k] = v
+	end
+	o.Parent = parent
+	return o
+end
+
+local RCache = {}
+local function GR(name)
+	if not RemGame then
+		return nil
+	end
+	local r = RCache[name]
+	if r and r.Parent then
+		return r
+	end
+	r = RemGame:FindFirstChild(name)
+	if not r then
+		pcall(function()
+			r = RemGame:WaitForChild(name, 6)
+		end)
+	end
+	if r then
+		RCache[name] = r
+	end
+	return r
+end
+local function FireR(name, ...)
+	local r = GR(name)
+	if r then
+		local args = { ... }
+		pcall(function()
+			r:FireServer(UNP(args))
+		end)
+		return true
+	end
+	return false
+end
+
+local function Char()
+	return LP.Character
+end
+local function Hum()
+	local c = Char()
+	return c and c:FindFirstChildOfClass("Humanoid")
+end
+local function Root()
+	local c = Char()
+	return c and (c:FindFirstChild("HumanoidRootPart") or c:FindFirstChildWhichIsA("BasePart"))
+end
+local ClearFly
+local function TP(pos)
+	local c = Char()
+	local r = Root()
+	if c and r and pos then
+		if ClearFly then
+			ClearFly()
+		end
+		c:PivotTo(CFrame.new(pos + Vector3.new(0, 3, 0)))
+	end
+end
+
+local PlotsCache = nil
+local function PlotsFolder()
+	if PlotsCache and PlotsCache.Parent then
+		return PlotsCache
+	end
+	PlotsCache = workspace:FindFirstChild("Plots")
+	return PlotsCache
+end
+local function MyPlot()
+	local pf = PlotsFolder()
+	if not pf then
+		return nil
+	end
+	for _, p in ipairs(pf:GetChildren()) do
+		local data = p:FindFirstChild("Data")
+		local own = data and data:FindFirstChild("Owner")
+		if own then
+			local v = own.Value
+			if v == LP or v == LP.UserId or v == LP.Name then
+				return p
+			end
+		end
+		if p:GetAttribute("OwnerUserId") == LP.UserId then
+			return p
+		end
+	end
+	return nil
+end
+
+local SKIP_PAT = "skip"
+local function PromptBlocked(p)
+	local names = { p.Name, p.ActionText or "", p.ObjectText or "" }
+	if p.Parent then
+		table.insert(names, p.Parent.Name)
+	end
+	for _, s in ipairs(names) do
+		if s and tostring(s):lower():find(SKIP_PAT) then
+			return true
+		end
+	end
+	return false
+end
+local function FirePrompts(inst, patterns)
+	if not inst then
+		return false
+	end
+	local fired = false
+	for _, d in ipairs(inst:GetDescendants()) do
+		if d:IsA("ProximityPrompt") and d.Enabled and not PromptBlocked(d) then
+			local hay = ((d.ActionText or "") .. " " .. (d.ObjectText or "") .. " " .. d.Name):lower()
+			local match = patterns == nil or patterns == ""
+			if not match then
+				for pat in string.gmatch(patterns, "[^|]+") do
+					if hay:find(pat) then
+						match = true
+						break
+					end
+				end
+			end
+			if match then
+				fired = true
+				if fireproximityprompt then
+					pcall(fireproximityprompt, d)
+				else
+					pcall(function()
+						d:InputHoldBegin()
+						task.wait((d.HoldDuration or 0) + 0.1)
+						d:InputHoldEnd()
+					end)
+				end
+			end
+		end
+	end
+	return fired
+end
+
+local function IsEggModel(o)
+	if not o:IsA("Model") then
+		return false
+	end
+	if o:GetAttribute("Egg") or o:GetAttribute("EggKey") then
+		return true
+	end
+	return o.Name:sub(-4) == " Egg"
+end
+local function EggKeyOf(m)
+	return m:GetAttribute("Egg") or m:GetAttribute("EggKey") or m.Name
+end
+local function EggPart(m)
+	if m:IsA("BasePart") then
+		return m
+	end
+	local ok, pp = pcall(function()
+		return m.PrimaryPart
+	end)
+	if ok and pp then
+		return pp
+	end
+	return m:FindFirstChildWhichIsA("BasePart", true)
+end
+
+local EggCache = {}
+local lastScan = 0
+local scanning = false
+local function ScanEggs()
+	if scanning then
+		return
+	end
+	scanning = true
+	task.spawn(function()
+		local out = {}
+		local mine = MyPlot()
+		local seen = {}
+		local plots = PlotsFolder()
+		local function add(model, part)
+			if seen[model] or #out >= 160 then
+				return
+			end
+			part = part or EggPart(model)
+			if part then
+				local p = part.Position
+				local bucket = math.floor(p.X / 2) .. "_" .. math.floor(p.Y / 2) .. "_" .. math.floor(p.Z / 2)
+				if not seen[bucket] then
+					seen[model] = true
+					seen[bucket] = true
+					table.insert(out, model)
+				end
+			end
+		end
+		local function heldByChar(o)
+			local cur = o
+			while cur and cur ~= workspace do
+				if cur:IsA("Tool") then
+					return true
+				end
+				if cur:IsA("Model") and cur:FindFirstChildOfClass("Humanoid") then
+					return true
+				end
+				cur = cur.Parent
+			end
+			return false
+		end
+		for _, d in ipairs(workspace:GetChildren()) do
+			if d ~= plots and d ~= mine and d ~= workspace.CurrentCamera and (d:IsA("Model") or d:IsA("Folder")) then
+				for _, e in ipairs(d:GetDescendants()) do
+					if IsEggModel(e) and not heldByChar(e) then
+						add(e)
+					end
+				end
+			end
+			if #out >= 160 then
+				break
+			end
+		end
+		if #out == 0 then
+			local ae = ServerData and ServerData:FindFirstChild("ActiveEggs")
+			if ae then
+				for _, e in ipairs(ae:GetChildren()) do
+					if e:GetAttribute("Egg") then
+						add(e)
+					end
+				end
+			end
+		end
+		EggCache = out
+		lastScan = os.clock()
+		scanning = false
+	end)
+end
+local function EnsureScan(force)
+	if force or os.clock() - lastScan > 0.5 then
+		ScanEggs()
+	end
+end
+
+local function BasketFolder()
+	return LP:FindFirstChild("Basket")
+end
+local function BasketCount()
+	local b = BasketFolder()
+	local n = 0
+	if b then
+		for _, c in ipairs(b:GetChildren()) do
+			if c:GetAttribute("Egg") then
+				n = n + 1
+			end
+		end
+	end
+	return n
+end
+local function FirstBasketName()
+	local b = BasketFolder()
+	for _, c in ipairs(b and b:GetChildren() or {}) do
+		local k = c:GetAttribute("Egg")
+		if k then
+			return k
+		end
+	end
+	return nil
+end
+local function Carrying()
+	return BasketCount() > 0
+end
+
+local BasketCapacityCache = nil
+local function BasketCapacity()
+	local cap = 1
+	pcall(function()
+		local gd = RS:FindFirstChild("GameData") or RS:WaitForChild("GameData", 9)
+		local mod = gd and require(gd:WaitForChild("EggBaskets", 9))
+		local sd = LP:FindFirstChild("SavedData")
+		local eq = sd and sd:FindFirstChild("EquippedEggBasket")
+		local info = mod and mod[eq and eq.Value or "Wooden"]
+		if info and type(info.Capacity) == "number" then
+			cap = info.Capacity
+		end
+	end)
+	return cap
+end
+task.spawn(function()
+	local sd = LP:WaitForChild("SavedData", 30)
+	local eq = sd and sd:WaitForChild("EquippedEggBasket", 30)
+	if eq then
+		eq:GetPropertyChangedSignal("Value"):Connect(function()
+			BasketCapacityCache = nil
+		end)
+	end
+end)
+
+local function BasketFull()
+	local cap = BasketCapacity()
+	return cap ~= (1 / 0) and BasketCount() >= cap
+end
+
+local function DropBasket()
+	local b = BasketFolder()
+	if b then
+		local done = {}
+		for _, c in ipairs(b:GetChildren()) do
+			local k = c:GetAttribute("Egg") or c.Name
+			if k and not done[k] then
+				done[k] = true
+				FireR("BasketDrop", k)
+				task.wait(0.12)
+			end
+		end
+	end
+	return BasketCount() == 0
+end
+
+local function UnequipAll()
+	local h = Hum()
+	if h then
+		pcall(function()
+			h:UnequipTools()
+		end)
+	end
+	local ch = Char()
+	local t = ch and ch:FindFirstChildOfClass("Tool")
+	if t then
+		local bp = LP:FindFirstChildOfClass("Backpack")
+		if bp then
+			pcall(function()
+				t.Parent = bp
+			end)
+		end
+	end
+end
+
+local function MyNest()
+	local p = MyPlot()
+	if not p then
+		return nil
+	end
+	for _, d in ipairs(p:GetDescendants()) do
+		if d.Name:lower():find("nest") then
+			if d:IsA("BasePart") then
+				return d
+			elseif d:IsA("Model") then
+				local part = EggPart(d)
+				if part then
+					return part
+				end
+			end
+		end
+	end
+	return p:FindFirstChildWhichIsA("BasePart")
+end
+
+local function MyPlacedPets()
+	local out = {}
+	for _, m in ipairs(CollectionService:GetTagged("Pet")) do
+		local own = m:GetAttribute("OwnerUserId") or m:GetAttribute("Owner")
+		if own == LP.UserId then
+			table.insert(out, m)
+		end
+	end
+	return out
+end
+local function PetIncome(m)
+	local inc = m:GetAttribute("Income")
+	if inc then
+		return inc
+	end
+	local key = m:GetAttribute("PetKey")
+	local d = key and PetsD[key]
+	return d and d.Income or 0
+end
+local function PetRarityOf(m)
+	local r = m:GetAttribute("Rarity")
+	if r then
+		return r
+	end
+	local key = m:GetAttribute("PetKey")
+	local d = key and PetsD[key]
+	return d and d.Rarity or "Common"
+end
+local function BackpackPets()
+	local bp = LP:FindFirstChildOfClass("Backpack")
+	local out = {}
+	if bp then
+		for _, t in ipairs(bp:GetChildren()) do
+			if t:IsA("Tool") and t:GetAttribute("PetKey") then
+				table.insert(out, t)
+			end
+		end
+	end
+	return out
+end
+local function FoodTools()
+	local bp = LP:FindFirstChildOfClass("Backpack")
+	local out = {}
+	if bp then
+		for _, t in ipairs(bp:GetChildren()) do
+			local isFood = false
+			pcall(function()
+				isFood = t:HasTag("Food")
+			end)
+			if t:IsA("Tool") and (isFood or FoodsD[t.Name]) then
+				table.insert(out, t)
+			end
+		end
+	end
+	return out
+end
+local function EquipTool(tool)
+	local h = Hum()
+	if h and tool and tool.Parent then
+		pcall(function()
+			h:EquipTool(tool)
+		end)
+	end
+end
+
+local C = {
+	AutoEgg = false,
+	AutoHatch = false,
+	AutoCash = false,
+	AutoFeed = false,
+	AutoPlace = false,
+	AutoPickPet = false,
+	AutoBuy = false,
+	AutoIndex = false,
+	BuyCat = "Food",
+	BuyItem = "All",
+	BuyAmount = 1,
+	Food = "Any",
+	SelectEgg = "Any Egg",
+	PriorBest = true,
+	PriorMut = false,
+	FlySpeed = 350,
+	HopNoGood = false,
+	Kaitun = false,
+	SwapEgg = true,
+	Radar = false,
+	RadarRange = 400,
+	ESPP = false,
+	ESPPet = false,
+	ESPEgg = false,
+	ESPCash = false,
+	ESPNest = false,
+	Chams = false,
+	EspOnlyMine = false,
+	EspDist = 500,
+	WS = 16,
+	JP = 50,
+	InfJump = false,
+	NoClip = false,
+	ClickTP = false,
+	FullBright = false,
+	SuperLag = false,
+	AntiAFK = true,
+	AutoSave = true,
+	LoggerOn = false,
+	AutoBestPet = false,
+	ShowItems = false,
+	AutoUnequip = true,
+	RadarInf = true,
+	NativeAutobuy = false,
+	InfDeliverAt = 0,
+}
+
+local ANY_EGG = "Any Egg"
+local BEST_EGG = "Best Egg"
+local ConfigFile = "BaconUGC/UgcPetSim.json"
+local SavePending = false
+local function SaveConfig()
+	if SavePending or type(writefile) ~= "function" then
+		return
+	end
+	SavePending = true
+	task.delay(0.4, function()
+		SavePending = false
+		pcall(function()
+			if type(isfolder) == "function" and type(makefolder) == "function" and not isfolder("BaconUGC") then
+				makefolder("BaconUGC")
+			end
+			local data = {}
+			for k, v in pairs(C) do
+				data[k] = v
+			end
+			writefile(ConfigFile, HttpService:JSONEncode(data))
+		end)
+	end)
+end
+local function LoadConfig()
+	if type(readfile) ~= "function" or type(isfile) ~= "function" then
+		return
+	end
+	local ok, res = pcall(function()
+		if isfile(ConfigFile) then
+			return HttpService:JSONDecode(readfile(ConfigFile))
+		end
+	end)
+	if ok and type(res) == "table" then
+		for k, v in pairs(res) do
+			if C[k] ~= nil then
+				C[k] = v
+			end
+		end
+	end
+end
+LoadConfig()
+if C.SelectEgg == "Any (Nearest)" or C.SelectEgg == "Any" then
+	C.SelectEgg = ANY_EGG
+end
+C.AntiAFK = true
+task.spawn(function()
+	while true do
+		task.wait(60)
+		if C.AutoSave then
+			SaveConfig()
+		end
+	end
+end)
+
+local TweenLock = nil
+ClearFly = function()
+	if TweenLock then
+		pcall(TweenLock.cleanup)
+		TweenLock = nil
+	end
+end
+local function AttachBody()
+	local r = Root()
+	if not r then
+		return nil, nil, nil
+	end
+	local c = r.Parent
+	local bv = Instance.new("BodyVelocity")
+	bv.MaxForce = Vector3.new(1e9, 1e9, 1e9)
+	bv.Velocity = Vector3.zero
+	bv.Name = "BaconFly"
+	bv.Parent = r
+	local bg = Instance.new("BodyGyro")
+	bg.MaxTorque = Vector3.new(1e9, 1e9, 1e9)
+	bg.P = 3e5
+	bg.D = 800
+	bg.CFrame = r.CFrame
+	bg.Name = "BaconFly"
+	bg.Parent = r
+	return bv, bg, c
+end
+local function DetachBody(bv, bg)
+	pcall(function()
+		if bv and bv.Parent then
+			bv:Destroy()
+		end
+		if bg and bg.Parent then
+			bg:Destroy()
+		end
+	end)
+end
+local function FlyTo(target, speed)
+	local r = Root()
+	if not r then
+		return nil
+	end
+	local jit = Vector3.new((math.random() - 0.5) * 3, (math.random() - 0.5) * 1.5, (math.random() - 0.5) * 3)
+	local pos = target + Vector3.new(0, 3, 0) + jit
+	local d = (pos - r.Position).Magnitude
+	if d < 4 then
+		return nil
+	end
+	ClearFly()
+	local bv, bg, c = AttachBody()
+	if not bv then
+		return nil
+	end
+	local spd = math.max(50, speed or C.FlySpeed or 350)
+	local state = { done = false }
+	local conn
+	conn = RunService.Heartbeat:Connect(function()
+		if not r.Parent or state.done then
+			return
+		end
+		for _, p in ipairs(c:GetDescendants()) do
+			if p:IsA("BasePart") and p.CanCollide then
+				p.CanCollide = false
+			end
+		end
+		local delta = pos - r.Position
+		local dist = delta.Magnitude
+		if dist < 4 then
+			state.done = true
+			return
+		end
+		bv.Velocity = delta.Unit * math.clamp(dist * 8, 25, spd)
+		bg.CFrame = CFrame.new(r.Position, r.Position + Vector3.new(delta.X, 0, delta.Z))
+	end)
+	TweenLock = {
+		state = state,
+		cleanup = function()
+			if conn then
+				conn:Disconnect()
+			end
+			DetachBody(bv, bg)
+		end,
+	}
+	return state
+end
+local function WaitFly(state, timeout)
+	if not state then
+		ClearFly()
+		return
+	end
+	local t0 = os.clock()
+	while not state.done and os.clock() - t0 < (timeout or 15) do
+		task.wait(0.03)
+	end
+	ClearFly()
+end
+
+local function DeliverBasket()
+	local plot = MyPlot()
+	if not plot then
+		return BasketCount() == 0
+	end
+	local nest = MyNest()
+	local part = EggPart(plot)
+	local pos = nest and nest.Position or (part and part.Position or plot:GetPivot().Position)
+	for try = 1, 3 do
+		local rp = Root()
+		if not rp then
+			break
+		end
+		if (pos - rp.Position).Magnitude < 8 then
+			break
+		end
+		WaitFly(FlyTo(pos + Vector3.new(0, 2, 0)), 18)
+	end
+	if C.AutoUnequip then
+		UnequipAll()
+	end
+	local t0 = os.clock()
+	while BasketCount() > 0 and os.clock() - t0 < 1.5 do
+		task.wait(0.1)
+	end
+	return BasketCount() == 0
+end
+
+local BasketFullFlag = false
+local DepositedAt = 0
+task.spawn(function()
+	while true do
+		local r = GR("EggPickup")
+		if r then
+			pcall(function()
+				r.OnClientEvent:Connect(function(msg)
+					if msg == "BasketFull" then
+						BasketFullFlag = true
+					elseif msg == "Deposited" then
+						BasketFullFlag = false
+						DepositedAt = os.clock()
+					end
+				end)
+			end)
+			break
+		end
+		task.wait(1)
+	end
+end)
+
+local CashCache = {}
+local lastCashScan = 0
+local function RescanCash()
+	CashCache = {}
+	local plot = MyPlot()
+	local roots = {}
+	if plot then
+		table.insert(roots, plot)
+	end
+	for _, f in ipairs(workspace:GetChildren()) do
+		if f:IsA("Model") or f:IsA("Folder") then
+			local n = f.Name:lower()
+			if n:find("cash") or n:find("coin") or n:find("drop") then
+				table.insert(roots, f)
+			end
+		end
+	end
+	local seen = {}
+	for _, r in ipairs(roots) do
+		for _, d in ipairs(r:GetDescendants()) do
+			if d:IsA("BasePart") and not seen[d] then
+				local n = d.Name:lower()
+				if n:find("cash") or n:find("coin") or n:find("money") or d:GetAttribute("Amount") ~= nil then
+					seen[d] = true
+					table.insert(CashCache, d)
+				end
+			end
+		end
+	end
+	lastCashScan = os.clock()
+end
+local function TouchCollect(part)
+	local r = Root()
+	if not r or not part or not part.Parent then
+		return
+	end
+	if firetouchinterest then
+		pcall(firetouchinterest, r, part, 0)
+		pcall(firetouchinterest, r, part, 1)
+	end
+end
+
+task.spawn(function()
+	while true do
+		local h = Hum()
+		if h then
+			pcall(function()
+				h.WalkSpeed = C.WS
+				h.UseJumpPower = true
+				h.JumpPower = C.JP
+			end)
+		end
+		task.wait(0.5)
+	end
+end)
+UIS.JumpRequest:Connect(function()
+	if C.InfJump then
+		local h = Hum()
+		if h then
+			h:ChangeState(Enum.HumanoidStateType.Jumping)
+		end
+	end
+end)
+RunService.Stepped:Connect(function()
+	if C.NoClip then
+		local c = Char()
+		if c then
+			for _, p in ipairs(c:GetDescendants()) do
+				if p:IsA("BasePart") and p.CanCollide then
+					p.CanCollide = false
+				end
+			end
+		end
+	end
+end)
+local Mouse = LP:GetMouse()
+Mouse.Button1Down:Connect(function()
+	if C.ClickTP and UIS:IsKeyDown(Enum.KeyCode.LeftControl) then
+		if Mouse.Hit then
+			TP(Mouse.Hit.Position)
+		end
+	end
+end)
+pcall(function()
+	LP.Idled:Connect(function()
+		if C.AntiAFK then
+			VirtualUser:CaptureController()
+			VirtualUser:ClickButton2(Vector2.new())
+		end
+	end)
+end)
+
+local fbSaved = nil
+local function SetFullBright(on)
+	if on then
+		fbSaved = {
+			Brightness = Lighting.Brightness,
+			FogEnd = Lighting.FogEnd,
+			GlobalShadows = Lighting.GlobalShadows,
+			Ambient = Lighting.Ambient,
+			OutdoorAmbient = Lighting.OutdoorAmbient,
+		}
+		Lighting.Brightness = 3
+		Lighting.FogEnd = 1e6
+		Lighting.GlobalShadows = false
+		Lighting.Ambient = Color3.fromRGB(180, 180, 180)
+		Lighting.OutdoorAmbient = Color3.fromRGB(180, 180, 180)
+	elseif fbSaved then
+		Lighting.Brightness = fbSaved.Brightness
+		Lighting.FogEnd = fbSaved.FogEnd
+		Lighting.GlobalShadows = fbSaved.GlobalShadows
+		Lighting.Ambient = fbSaved.Ambient
+		Lighting.OutdoorAmbient = fbSaved.OutdoorAmbient
+		fbSaved = nil
+	end
+end
+
+local fxSaved = {}
+local fxConn = nil
+local FXClasses = { ParticleEmitter = true, Trail = true, Beam = true, Fire = true, Smoke = true, Sparkles = true, Explosion = true }
+local PostFX = { BloomEffect = true, SunRaysEffect = true, ColorCorrectionEffect = true, BlurEffect = true, Sky = false }
+local function ApplySuperLag(on)
+	if on then
+		fxSaved = {}
+		for _, d in ipairs(workspace:GetDescendants()) do
+			if FXClasses[d.ClassName] then
+				fxSaved[d] = d.Enabled
+				pcall(function()
+					d.Enabled = false
+				end)
+			end
+		end
+		for _, d in ipairs(Lighting:GetChildren()) do
+			if PostFX[d.ClassName] then
+				fxSaved[d] = d.Enabled
+				pcall(function()
+					d.Enabled = false
+				end)
+			end
+		end
+		pcall(function()
+			fxSaved.__shadows = Lighting.GlobalShadows
+			Lighting.GlobalShadows = false
+		end)
+		pcall(function()
+			fxSaved.__deco = workspace.Terrain.Decoration
+			workspace.Terrain.Decoration = false
+		end)
+		pcall(function()
+			fxSaved.__water = { workspace.Terrain.WaterWaveSize, workspace.Terrain.WaterWaveSpeed, workspace.Terrain.WaterReflectance }
+			workspace.Terrain.WaterWaveSize = 0
+			workspace.Terrain.WaterWaveSpeed = 0
+			workspace.Terrain.WaterReflectance = 0
+		end)
+		fxConn = workspace.DescendantAdded:Connect(function(d)
+			if FXClasses[d.ClassName] then
+				pcall(function()
+					d.Enabled = false
+				end)
+			end
+		end)
+	else
+		if fxConn then
+			fxConn:Disconnect()
+			fxConn = nil
+		end
+		for inst, st in pairs(fxSaved) do
+			if type(inst) ~= "string" and inst and inst.Parent then
+				pcall(function()
+					inst.Enabled = st
+				end)
+			end
+		end
+		pcall(function()
+			Lighting.GlobalShadows = fxSaved.__shadows
+		end)
+		pcall(function()
+			workspace.Terrain.Decoration = fxSaved.__deco
+		end)
+		pcall(function()
+			local w = fxSaved.__water
+			if w then
+				workspace.Terrain.WaterWaveSize = w[1]
+				workspace.Terrain.WaterWaveSpeed = w[2]
+				workspace.Terrain.WaterReflectance = w[3]
+			end
+		end)
+		fxSaved = {}
+	end
+end
+
+task.spawn(function()
+	while true do
+		if C.AutoCash then
+			pcall(function()
+				if os.clock() - lastCashScan > 2 then
+					RescanCash()
+				end
+				local limit = math.min(#CashCache, 20)
+				for i = 1, limit do
+					if not C.AutoCash then
+						break
+					end
+					TouchCollect(CashCache[i])
+					task.wait(0.07)
+				end
+			end)
+		end
+		task.wait(0.3)
+	end
+end)
+
+local function EggAvailable(e)
+	local priv = e:GetAttribute("PrivateTo")
+	if priv ~= nil and priv ~= LP.UserId then
+		return false
+	end
+	if priv == LP.UserId and e:GetAttribute("AdminSpawn") ~= true then
+		local key = EggKeyOf(e)
+		local collected = LP:GetAttribute("CollectedEggs")
+		if type(collected) == "string" and key and key ~= "" then
+			if string.find(collected, key .. ",", 1, true) then
+				return false
+			end
+		end
+	end
+	local key2 = EggKeyOf(e)
+	local d = key2 and type(EggsD) == "table" and EggsD[key2]
+	if d and d.ReleaseKey then
+		local at = ServerData and ServerData:GetAttribute("ReleaseAt_" .. d.ReleaseKey)
+		if type(at) == "number" and os.time() < at then
+			return false
+		end
+	end
+	return true
+end
+local function EggMutBonus(inst)
+	local m = inst:GetAttribute("Mutation")
+	if m and m ~= "" and m ~= "None" then
+		return 1000000
+	end
+	return 0
+end
+local function PickTarget()
+	local rp = Root()
+	if not rp then
+		return nil
+	end
+	EnsureScan()
+	local want = C.SelectEgg
+	local anyMode = want == ANY_EGG or want == BEST_EGG
+	local hasMut = false
+	if C.PriorMut then
+		for _, e in ipairs(EggCache) do
+			if EggMutBonus(e) > 0 then
+				hasMut = true
+				break
+			end
+		end
+	end
+	local best, bd, bPart, bScore = nil, math.huge, nil, -math.huge
+	for _, e in ipairs(EggCache) do
+		if e.Parent and EggAvailable(e) then
+			local key = EggKeyOf(e)
+			if anyMode or key == want or e.Name == want then
+				local mut = EggMutBonus(e)
+				if not (hasMut and mut == 0) then
+					local part = EggPart(e)
+					if part then
+						local dist = (part.Position - rp.Position).Magnitude
+						if dist < 4 then
+							continue
+						end
+						local score = 0
+						if C.PriorBest or C.PriorMut then
+							score = EggScore(key) + mut
+							if dist < 60 then
+								score = score + 200
+							end
+						else
+							score = -dist
+						end
+						if score > bScore + 0.001 or (math.abs(score - bScore) <= 0.001 and dist < bd) then
+							bScore = score
+							bd = dist
+							best = e
+							bPart = part
+						end
+					end
+				end
+			end
+		end
+	end
+	return best, bPart
+end
+
+task.spawn(function()
+	while true do
+		if C.AutoEgg or C.Kaitun then
+			pcall(function()
+				local plot0 = MyPlot()
+				if not plot0 then
+					task.wait(1)
+					return
+				end
+				if C.AutoUnequip then
+					UnequipAll()
+				end
+				local cap = BasketCapacity()
+				local carried = BasketCount()
+				local infCap = cap == (1 / 0)
+				local forceAt = tonumber(C.InfDeliverAt) or 0
+				if carried >= cap or BasketFullFlag or (infCap and forceAt > 0 and carried >= forceAt) then
+					DeliverBasket()
+				else
+					local best, bPart = PickTarget()
+					if best and bPart and carried > 0 and not infCap and C.SwapEgg then
+						local carriedName = FirstBasketName()
+						if carriedName and EggScore(EggKeyOf(best)) > EggScore(carriedName) + 0.01 then
+							DropBasket()
+							task.wait(0.35)
+						else
+							best = nil
+						end
+					end
+					if best and bPart then
+						WaitFly(FlyTo(bPart.Position + Vector3.new(0, 2.5, 0)), 12)
+						if C.AutoUnequip then
+							UnequipAll()
+						end
+						local before = BasketCount()
+						for attempt = 1, 10 do
+							if BasketCount() > before or BasketCount() >= cap or BasketFullFlag then
+								break
+							end
+							if not best.Parent then
+								break
+							end
+							FirePrompts(best, "pickup|collect|grab|take")
+							FirePrompts(bPart, "")
+							if firetouchinterest and Root() then
+								pcall(firetouchinterest, Root(), bPart, 0)
+								pcall(firetouchinterest, Root(), bPart, 1)
+							end
+							task.wait(0.1)
+						end
+					else
+						task.wait(0.4)
+					end
+				end
+			end)
+		else
+			task.wait(0.3)
+		end
+		task.wait()
+	end
+end)
+
+local HatchTried = {}
+task.spawn(function()
+	while true do
+		if C.AutoHatch or C.Kaitun then
+			pcall(function()
+				local plot = MyPlot()
+				if plot then
+					for _, e in ipairs(plot:GetDescendants()) do
+						if IsEggModel(e) then
+							local rem = e:GetAttribute("RemainingGrowth")
+							local el = e:GetAttribute("GrowthElapsed")
+							local gt = e:GetAttribute("GrowthTime")
+							local ready = false
+							if rem ~= nil then
+								ready = rem <= 0.25
+							elseif el ~= nil and gt ~= nil and gt > 0 then
+								ready = el >= gt - 0.25
+							else
+								ready = e:GetAttribute("Ready") and true or false
+							end
+							if ready then
+								FirePrompts(e, "hatch|collect|open")
+								FirePrompts(e, "")
+							end
+						end
+					end
+				end
+			end)
+		end
+		task.wait(0.7)
+	end
+end)
+
+task.spawn(function()
+	while true do
+		if C.AutoFeed then
+			pcall(function()
+				local foods = FoodTools()
+				local chosen, seen = {}, {}
+				for _, f in ipairs(foods) do
+					local nm = f.Name
+					if not seen[nm] and (C.Food == "All" or C.Food == "Any" or nm == C.Food) then
+						seen[nm] = true
+						table.insert(chosen, nm)
+					end
+				end
+				local pets = MyPlacedPets()
+				for _, m in ipairs(pets) do
+					local key = m:GetAttribute("PetKey") or m:GetAttribute("Key") or m.Name
+					for _, fname in ipairs(chosen) do
+						FireR("FeedPet", key, fname)
+						task.wait(0.03)
+					end
+				end
+			end)
+		end
+		task.wait(1.5)
+	end
+end)
+
+task.spawn(function()
+	while true do
+		if C.AutoPickPet then
+			pcall(function()
+				for _, m in ipairs(MyPlacedPets()) do
+					local key = m:GetAttribute("PetKey") or m:GetAttribute("Key") or m.Name
+					FireR("PickupPet", key)
+				end
+			end)
+		end
+		task.wait(1.5)
+	end
+end)
+
+task.spawn(function()
+	while true do
+		task.wait(30)
+		if C.AutoBestPet then
+			pcall(function()
+				local pets = BackpackPets()
+				table.sort(pets, function(a, b)
+					return (a:GetAttribute("Income") or PetIncome(a)) > (b:GetAttribute("Income") or PetIncome(b))
+				end)
+				if pets[1] then
+					EquipTool(pets[1])
+				end
+			end)
+		end
+	end
+end)
+task.spawn(function()
+	while true do
+		if C.AutoPlace then
+			pcall(function()
+				local maxPets = tonumber(LP:GetAttribute("MaxPets")) or 5
+				if #MyPlacedPets() >= maxPets then
+					return
+				end
+				local pets = BackpackPets()
+				if #pets > 0 then
+					table.sort(pets, function(a, b)
+						return (a:GetAttribute("Income") or PetIncome(a)) > (b:GetAttribute("Income") or PetIncome(b))
+					end)
+					local plot = MyPlot()
+					local pp = plot and EggPart(plot)
+					local rp = Root()
+					if pp and rp and (pp.Position - rp.Position).Magnitude > 45 then
+						WaitFly(FlyTo(pp.Position + Vector3.new(0, 3, 0)), 15)
+					end
+					UnequipAll()
+					local t = pets[1]
+					EquipTool(t)
+					task.wait(0.25)
+					if t.Parent == Char() and t.Activate then
+						t:Activate()
+					end
+				end
+			end)
+		end
+		task.wait(2)
+	end
+end)
+
+local StockCache = nil
+local StockAt = 0
+local OutOfStock = {}
+task.spawn(function()
+	local rr = GR("Restock")
+	if rr then
+		pcall(function()
+			rr.OnClientEvent:Connect(function(tbl)
+				if type(tbl) == "table" then
+					StockCache = tbl
+					StockAt = os.clock()
+				end
+			end)
+		end)
+	end
+end)
+local function AskStock()
+	OutOfStock = {}
+	FireR("ShopStock")
+	StockAt = os.clock()
+end
+local function StockOf(cat, item)
+	if type(StockCache) == "table" then
+		local c = StockCache[cat]
+		local v = type(c) == "table" and c[item] or nil
+		if type(v) == "number" then
+			return v
+		elseif type(v) == "table" then
+			return tonumber(v.Amount) or 0
+		end
+	end
+	return nil
+end
+local function CashNow()
+	local sd = LP:FindFirstChild("SavedData")
+	local cash = sd and sd:FindFirstChild("Cash")
+	return cash and tonumber(cash.Value) or 0
+end
+local function SmartBuy(category, itemName)
+	local items = {}
+	if type(ShopD) == "table" and ShopD.Categories and ShopD.Categories[category] then
+		for k in pairs(ShopD.Categories[category]) do
+			table.insert(items, k)
+		end
+	elseif category == "Food" then
+		for k in pairs(FoodsD) do
+			if type(k) == "string" then
+				table.insert(items, k)
+			end
+		end
+	end
+	table.sort(items)
+	FireR("SetOpenShop", category)
+	task.wait(0.2)
+	AskStock()
+	task.wait(0.45)
+	local count, skipped = 0, 0
+	local function buyOne(nm)
+		local cats = ShopD and ShopD.Categories
+		local c = cats and cats[category]
+		local info = c and c[nm]
+		local price = info and tonumber(info.Price) or 0
+		local stock = StockOf(category, nm)
+		if stock == 0 then
+			OutOfStock[nm] = true
+			skipped = skipped + 1
+			return
+		end
+		if CashNow() < price then
+			skipped = skipped + 1
+			return
+		end
+		local want = C.BuyAmount or 1
+		if stock and stock > 0 and stock < want then
+			want = stock
+		end
+		local bought = 0
+		for i = 1, want do
+			if StockOf(category, nm) == 0 or CashNow() < price then
+				break
+			end
+			FireR("BuyWithCash", category, nm)
+			bought = bought + 1
+			count = count + 1
+			task.wait(0.15)
+		end
+		if bought > 0 then
+			AskStock()
+			task.wait(0.4)
+		end
+	end
+	if itemName == "All" then
+		for _, nm in ipairs(items) do
+			buyOne(nm)
+		end
+	else
+		buyOne(itemName)
+	end
+	task.wait(0.1)
+	FireR("SetOpenShop", category)
+	return count, skipped
+end
+local function BuyOnce(category, itemName)
+	return SmartBuy(category, itemName)
+end
+local function NativeAutobuySet(on)
+	local cats = ShopD and ShopD.Categories
+	local c = cats and cats[C.BuyCat]
+	if not c then
+		return
+	end
+	if C.BuyItem ~= "All" and c[C.BuyItem] then
+		FireR("Autobuy", C.BuyCat, C.BuyItem, on)
+		return
+	end
+	for k in pairs(c) do
+		FireR("Autobuy", C.BuyCat, k, on)
+		task.wait(0.1)
+	end
+end
+
+task.spawn(function()
+	while true do
+		if C.AutoBuy then
+			pcall(function()
+				local cat = C.BuyCat
+				local dur = cat == "Food" and 180 or 300
+				local last = ServerData and ServerData:FindFirstChild("LastRestockTime_" .. cat)
+				local lastT = last and tonumber(last.Value) or 0
+				local now = workspace:GetServerTimeNow()
+				if now - lastT >= dur - 2 then
+					AskStock()
+					task.wait(2)
+				end
+				SmartBuy(cat, C.BuyItem ~= "" and C.BuyItem or "All")
+			end)
+		end
+		task.wait(3)
+	end
+end)
+
+task.spawn(function()
+	while true do
+		if C.AutoIndex then
+			FireR("ClaimIndexReward")
+			task.wait(8)
+		end
+		task.wait(1)
+	end
+end)
+
+local lastHop = 0
+local function HopServer(preferLow)
+	if os.clock() - lastHop < 5 then
+		return false
+	end
+	lastHop = os.clock()
+	ClearFly()
+	local ok, err = pcall(function()
+		local placeId = game.PlaceId
+		local cursor = ""
+		local servers = {}
+		for page = 1, 3 do
+			local url = "https://games.roblox.com/v1/games/" .. placeId .. "/servers/Public?limit=100" .. (cursor ~= "" and "&cursor=" .. cursor or "")
+			local res = game:HttpGet(url)
+			local data = HttpService:JSONDecode(res)
+			if data and data.data then
+				for _, s in ipairs(data.data) do
+					if s.id ~= game.JobId and (s.maxPlayers - s.playing) > 0 and s.ping and s.ping > 0 then
+						table.insert(servers, s)
+					end
+				end
+				cursor = data.nextPageCursor or ""
+			end
+			if cursor == "" or #servers > 20 then
+				break
+			end
+		end
+		if #servers == 0 then
+			error("no server found")
+		end
+		local target
+		if preferLow then
+			table.sort(servers, function(a, b)
+				return a.playing < b.playing
+			end)
+			target = servers[1].id
+		else
+			target = servers[math.random(1, #servers)].id
+		end
+		TeleportService:TeleportToPlaceInstance(placeId, target, LP)
+	end)
+	return ok, err
+end
+
+local function BestMapScore()
+	EnsureScan()
+	local best = -1
+	for _, e in ipairs(EggCache) do
+		if e.Parent then
+			local sc = EggScore(EggKeyOf(e)) + EggMutBonus(e)
+			if sc > best then
+				best = sc
+			end
+		end
+	end
+	return best
+end
+task.spawn(function()
+	while true do
+		task.wait(6)
+		pcall(function()
+			local thresholdOk = false
+			local want = C.SelectEgg
+			if want ~= ANY_EGG and want ~= BEST_EGG and EggsD[want] then
+				thresholdOk = true
+			end
+			if (C.HopNoGood or C.Kaitun) and not Carrying() and thresholdOk then
+				if BestMapScore() < EggScore(want) then
+					if os.clock() - lastHop > 25 then
+						HopServer()
+					end
+				end
+			elseif C.Kaitun and not Carrying() and not thresholdOk then
+				EnsureScan()
+				if #EggCache == 0 and os.clock() - lastHop > 30 then
+					HopServer()
+				end
+			end
+		end)
+	end
+end)
+
+pcall(function()
+	task.delay(8, function()
+		local main = PG:FindFirstChild("Main")
+		local off = main and main:FindFirstChild("OfflineEarnings")
+		if off then
+			for _, b in ipairs(off:GetDescendants()) do
+				if b:IsA("TextButton") and b.Visible and b.Text:lower():find("claim") then
+					b:Activate()
+					break
+				end
+			end
+		end
+	end)
+end)
+
+local lib = nil
+if type(loadstring) == "function" and type(game.HttpGet) == "function" then
+	for _, url in ipairs({ "https://raw.githubusercontent.com/Dev-BaconHub/hack/refs/heads/main/RedzHubLibrary.lua", "https://raw.githubusercontent.com/Dev-BaconHub/hack/main/RedzHubLibrary.lua" }) do
+		local ok, res = pcall(function()
+			local src = game:HttpGet(url)
+			if type(src) ~= "string" or #src < 40 then
+				error("empty response")
+			end
+			local chunk = loadstring(src)
+			if type(chunk) ~= "function" then
+				error("bad chunk")
+			end
+			return chunk()
+		end)
+		if ok and type(res) == "table" and type(res.MakeWindow) == "function" then
+			lib = res
+			break
+		end
+	end
+end
+if not lib then
+	warn("[BaconUGC] UI library failed to load (network?) - re-execute the script")
+	return
+end
+local created, window = pcall(lib.MakeWindow, lib, { Title = "Bacon Hub", SubTitle = "UGC Pet Sim", ScriptFolder = "Bacon UGC" })
+if not created or type(window) ~= "table" then
+	warn("[BaconUGC] window create failed")
+	return
+end
+pcall(function()
+	local minimizer = window:NewMinimizer({ KeyCode = Enum.KeyCode.F4 })
+	minimizer:CreateMobileMinimizer({ Image = "rbxassetid://93449356170127", BackgroundColor3 = Color3.new(0, 0, 0) })
+end)
+local tabs = {}
+local function make(key, title)
+	tabs[key] = window:MakeTab({ Title = title or key })
+	return tabs[key]
+end
+make("Discord")
+make("Egg Farm")
+make("Pets")
+make("Shop")
+make("ESP")
+make("Misc")
+pcall(function()
+	tabs.Discord:AddDiscordInvite({
+		Title = "Bacon Hub",
+		Description = "A community for Bacon Hub Users -- official scripts, updates, and support in one place.",
+		Banner = "rbxassetid://93449356170127",
+		Logo = "rbxassetid://93449356170127",
+		Invite = "https://discord.gg/U3bfY3tPWW",
+		Members = 8000,
+		Online = 2000,
+	})
+end)
+
+local ItemsGui
+local FC
+local Mirrors = { Toggles = {}, Sliders = {}, Dropdowns = {} }
+local function mirror(kind, key, option)
+	Mirrors[kind][key] = option
+end
+local function ApplyMirror(kind, key, value)
+	local option = Mirrors[kind][key]
+	if option and type(option.SetValue) == "function" then
+		pcall(function()
+			if option.Value ~= value then
+				option.SetValue(option, value)
+			end
+		end)
+	end
+end
+local function ToggleUI(tab, key, title, default, callback)
+	local d = C[key]
+	if d == nil then
+		d = default
+	end
+	local option = tab:AddToggle({ Title = title, Default = d, Callback = function(v)
+		C[key] = v
+		if callback then
+			pcall(callback, v)
+		end
+		SaveConfig()
+	end })
+	mirror("Toggles", key, option)
+	return option
+end
+local function SliderUI(tab, key, title, min, max, default, callback)
+	local d = C[key]
+	if d == nil then
+		d = default
+	end
+	local option = tab:AddSlider({ Title = title, Min = min, Max = max, Default = d, Callback = function(v)
+		C[key] = v
+		if callback then
+			pcall(callback, v)
+		end
+		SaveConfig()
+	end })
+	mirror("Sliders", key, option)
+	return option
+end
+local function DropdownUI(tab, key, title, options, default, callback)
+	local d = C[key]
+	if d == nil then
+		d = default
+	end
+	local option = tab:AddDropdown({ Title = title, Options = options, Default = d, Callback = function(v)
+		C[key] = v
+		if callback then
+			pcall(callback, v)
+		end
+		SaveConfig()
+	end })
+	mirror("Dropdowns", key, option)
+	return option
+end
+
+local farm = tabs["Egg Farm"]
+farm:AddSection("Auto Collect Eggs")
+local function EggChoices()
+	local t = { ANY_EGG, BEST_EGG }
+	local seen = {}
+	local function add(k)
+		if k and not seen[k] then
+			seen[k] = true
+			table.insert(t, k)
+		end
+	end
+	for _, e in ipairs(EggCache) do
+		add(EggKeyOf(e))
+	end
+	for k in pairs(EggsD) do
+		if type(k) == "string" then
+			add(k)
+		end
+	end
+	table.sort(t, function(a, b)
+		local ra = (a == ANY_EGG or a == BEST_EGG) and 999 or (RIndex[EggRarityOf(a)] or 0)
+		local rb = (b == ANY_EGG or b == BEST_EGG) and 999 or (RIndex[EggRarityOf(b)] or 0)
+		if ra ~= rb then
+			return ra > rb
+		end
+		return a < b
+	end)
+	return t
+end
+EnsureScan(true)
+local EggDD
+do
+	local opts = EggChoices()
+	EggDD = farm:AddDropdown({ Title = "Select Egg", Options = opts, Default = C.SelectEgg, Callback = function(v)
+		C.SelectEgg = v
+		SaveConfig()
+	end })
+	mirror("Dropdowns", "SelectEgg", EggDD)
+end
+task.spawn(function()
+	while true do
+		task.wait(8)
+		pcall(function()
+			EnsureScan(true)
+			if EggDD and type(EggDD.NewOptions) == "function" then
+				EggDD:NewOptions(UNP(EggChoices()))
+			end
+		end)
+	end
+end)
+ToggleUI(farm, "AutoEgg", "Auto Collect Eggs")
+ToggleUI(farm, "PriorBest", "Prioritize Best Egg")
+ToggleUI(farm, "SwapEgg", "Swap Carried Egg For Better")
+ToggleUI(farm, "PriorMut", "Prioritize Mutated Eggs")
+SliderUI(farm, "FlySpeed", "Fly Speed", 100, 1000, 350)
+ToggleUI(farm, "AutoHatch", "Auto Hatch Plot Eggs")
+ToggleUI(farm, "AutoCash", "Auto Collect Cash")
+ToggleUI(farm, "AutoUnequip", "Auto Unequip Tool While Farming")
+SliderUI(farm, "InfDeliverAt", "Deliver Every N Eggs", 0, 20, 0)
+local EggStatus = farm:AddParagraph("Status", "Loading...")
+farm:AddSection("Server Hopping")
+farm:AddButton({ Title = "Hop Server Now", Cooldown = 2, Callback = function()
+	local ok = HopServer()
+	if not ok then
+		EggStatus:SetDescription("Hop failed - no server found, retry soon")
+	end
+end })
+farm:AddButton({ Title = "Hop To Lowest Player Server", Cooldown = 2, Callback = function()
+	HopServer(true)
+end })
+ToggleUI(farm, "HopNoGood", "Auto Hop If No Egg >= Selected")
+farm:AddSection("Kaitun A-Z Mode")
+ToggleUI(farm, "Kaitun", "Kaitun Mode", false, function(v)
+	if v then
+		C.AutoEgg = true
+		C.AutoHatch = true
+		C.AutoCash = true
+		ApplyMirror("Toggles", "AutoEgg", true)
+		ApplyMirror("Toggles", "AutoHatch", true)
+		ApplyMirror("Toggles", "AutoCash", true)
+	end
+	SaveConfig()
+end)
+task.spawn(function()
+	while true do
+		pcall(function()
+			local plot = MyPlot()
+			local weather = "-"
+			pcall(function()
+				local aw = ServerData and ServerData:GetAttribute("ActiveWeathers")
+				if type(aw) == "table" then
+					local names = {}
+					for _, w in ipairs(aw) do
+						table.insert(names, tostring(type(w) == "table" and (w.Name or w.WeatherName or "?") or w))
+					end
+					weather = table.concat(names, ", ")
+				end
+			end)
+			local mutCount = 0
+			for _, e in ipairs(EggCache) do
+				if EggMutBonus(e) > 0 then
+					mutCount = mutCount + 1
+				end
+			end
+			local capTxt = BasketCapacity() == (1 / 0) and "INF" or tostring(BasketCapacity())
+				EggStatus:SetDescription(string.format("Plot: %s | Eggs: %d (mut %d) | Basket: %d/%s | Weather: %s", plot and "OK" or "NOT FOUND", #EggCache, mutCount, BasketCount(), capTxt, weather))
+		end)
+		task.wait(2)
+	end
+end)
+
+local petsTab = tabs.Pets
+petsTab:AddSection("Pets")
+petsTab:AddButton({ Title = "Equip Best Pet", Cooldown = 0.8, Callback = function()
+	local pets = BackpackPets()
+	table.sort(pets, function(a, b)
+		return (a:GetAttribute("Income") or PetIncome(a)) > (b:GetAttribute("Income") or PetIncome(b))
+	end)
+	if pets[1] then
+		EquipTool(pets[1])
+	end
+end })
+ToggleUI(petsTab, "AutoPlace", "Auto Place Pet")
+ToggleUI(petsTab, "AutoFeed", "Auto Feed All Placed Pets")
+ToggleUI(petsTab, "AutoPickPet", "Auto Pickup Pets")
+ToggleUI(petsTab, "AutoBestPet", "Auto Equip Best Pet")
+local foodOptions = { "All", "Any" }
+do
+	local sorted = {}
+	for k in pairs(FoodsD) do
+		if type(k) == "string" then
+			table.insert(sorted, k)
+		end
+	end
+	table.sort(sorted)
+	for _, k in ipairs(sorted) do
+		table.insert(foodOptions, k)
+	end
+end
+DropdownUI(petsTab, "Food", "Food", foodOptions, "All")
+
+local shopTab = tabs.Shop
+shopTab:AddSection("Auto Buy")
+local shopItemDD = DropdownUI(shopTab, "BuyItem", "Item", { "All" }, "All")
+local function RefreshShopItems()
+	pcall(function()
+		local items = { "All" }
+		local cat = ShopD and ShopD.Categories and ShopD.Categories[C.BuyCat]
+		if cat then
+			local sorted = {}
+			for k in pairs(cat) do
+				table.insert(sorted, k)
+			end
+			table.sort(sorted)
+			for _, k in ipairs(sorted) do
+				table.insert(items, k)
+			end
+		end
+		C.BuyItem = "All"
+		ApplyMirror("Dropdowns", "BuyItem", "All")
+		if shopItemDD and type(shopItemDD.NewOptions) == "function" then
+			shopItemDD:NewOptions(UNP(items))
+		end
+	end)
+end
+local _ = DropdownUI(shopTab, "BuyCat", "Category", { "Food", "Gears" }, "Food", function()
+	task.delay(0.1, RefreshShopItems)
+end)
+RefreshShopItems()
+SliderUI(shopTab, "BuyAmount", "Buy Amount", 1, 10, 1)
+ToggleUI(shopTab, "AutoBuy", "Auto Buy")
+ToggleUI(shopTab, "NativeAutobuy", "Game Native Autobuy", nil, function(on)
+	task.spawn(function()
+		pcall(NativeAutobuySet, on)
+	end)
+end)
+shopTab:AddButton({ Title = "Buy Once Now", Cooldown = 1, Callback = function()
+	BuyOnce(C.BuyCat, C.BuyItem ~= "" and C.BuyItem or "All")
+end })
+local StockInfo = shopTab:AddParagraph("Shop Stock", "...")
+task.spawn(function()
+	while true do
+		pcall(function()
+			if os.clock() - StockAt > 20 then
+				AskStock()
+			end
+			local lines = {}
+			local cats = ShopD and ShopD.Categories
+			local c = cats and cats[C.BuyCat]
+			if c then
+				local sorted = {}
+				for k in pairs(c) do
+					table.insert(sorted, k)
+				end
+				table.sort(sorted)
+				for _, k in ipairs(sorted) do
+					local st = StockOf(C.BuyCat, k)
+					local price = tonumber(c[k].Price) or 0
+					table.insert(lines, k .. " x" .. (st == nil and "?" or tostring(st)) .. " - $" .. price .. (OutOfStock[k] and " OUT" or ""))
+				end
+			end
+			StockInfo:SetDescription(#lines > 0 and table.concat(lines, "\n") or "No stock data yet")
+		end)
+		task.wait(2)
+	end
+end)
+shopTab:AddSection("Other")
+ToggleUI(shopTab, "AutoIndex", "Auto Claim Index Reward")
+local ShopInfo = shopTab:AddParagraph("Server Info", "Loading...")
+task.spawn(function()
+	while true do
+		pcall(function()
+			local lines = {}
+			if ServerData then
+				for _, d in ipairs(ServerData:GetChildren()) do
+					local n = d.Name
+					if n:sub(1, 17) == "LastRestockTime_" then
+						local v = d.Value
+						if type(v) == "number" then
+							local age = math.max(0, math.floor(workspace:GetServerTimeNow() - v))
+							table.insert(lines, n:sub(18) .. ": restocked " .. age .. "s ago")
+						end
+					end
+				end
+				local aw = ServerData:GetAttribute("ActiveWeathers")
+				if type(aw) == "table" then
+					local names = {}
+					for _, w in ipairs(aw) do
+						table.insert(names, tostring(type(w) == "table" and (w.Name or w.WeatherName or "?") or w))
+					end
+					table.insert(lines, "Weather: " .. (#names > 0 and table.concat(names, ", ") or "none"))
+				end
+			end
+			ShopInfo:SetDescription(#lines > 0 and table.concat(lines, "\n") or "No server data")
+		end)
+		task.wait(5)
+	end
+end)
+
+local espTab = tabs.ESP
+espTab:AddSection("ESP")
+ToggleUI(espTab, "ESPP", "Player ESP")
+ToggleUI(espTab, "ESPPet", "Pet ESP")
+ToggleUI(espTab, "ESPEgg", "Egg ESP")
+ToggleUI(espTab, "ESPCash", "Cash ESP")
+ToggleUI(espTab, "ESPNest", "Nest ESP")
+ToggleUI(espTab, "EspOnlyMine", "Only My Pets")
+ToggleUI(espTab, "RadarInf", "Radar INF Range")
+ToggleUI(espTab, "Radar", "Radar Minimap")
+SliderUI(espTab, "RadarRange", "Radar Range", 100, 5000, 400)
+ToggleUI(espTab, "Chams", "Chams")
+SliderUI(espTab, "EspDist", "ESP Distance", 100, 2000, 500)
+
+local SpawnsTiers = nil
+pcall(function()
+	SpawnsTiers = require(RS:WaitForChild("GameData", 9):WaitForChild("Spawns", 9))
+end)
+local EggsData = nil
+pcall(function()
+	EggsData = require(RS:WaitForChild("GameData", 9):WaitForChild("Eggs", 9))
+end)
+local TierColors = {
+	Common = Color3.fromRGB(190, 190, 190),
+	Rare = Color3.fromRGB(90, 160, 255),
+	Epic = Color3.fromRGB(190, 110, 255),
+	Legendary = Color3.fromRGB(255, 190, 70),
+	Mythic = Color3.fromRGB(255, 100, 100),
+	Divine = Color3.fromRGB(120, 255, 230),
+	Ethereal = Color3.fromRGB(255, 250, 120),
+}
+local function TierOfKey(key)
+	local luck = 0
+	if EggsData and type(EggsData[key]) == "table" then
+		luck = tonumber(EggsData[key].Luck) or 0
+	end
+	if SpawnsTiers then
+		for tierName, r in pairs(SpawnsTiers) do
+			if type(r) == "table" and luck >= (r.MinLuck or 0) and luck <= (r.MaxLuck or math.huge) then
+				return tierName
+			end
+		end
+	end
+	return "Common"
+end
+
+local RadarGui, RadarCanvas, RadarTitle
+local ShopDots = {}
+local lastShopScan = 0
+local function ScanShopDots()
+	if os.clock() - lastShopScan < 10 then
+		return ShopDots
+	end
+	lastShopScan = os.clock()
+	local out = {}
+	for _, d in ipairs(workspace:GetChildren()) do
+		if (d:IsA("Model") or d:IsA("Folder")) and d.Name:lower():find("shop") then
+			local pp = d.PrimaryPart or d:FindFirstChildWhichIsA("BasePart", true)
+			if pp then
+				table.insert(out, { pos = pp.Position, label = d.Name })
+			end
+		end
+		if #out >= 12 then
+			break
+		end
+	end
+	ShopDots = out
+	return out
+end
+local function BuildRadar()
+	if RadarGui then
+		pcall(function() RadarGui:Destroy() end)
+		RadarGui = nil
+	end
+	local g = Instance.new("ScreenGui")
+	g.Name = "BaconRadar"
+	g.ResetOnSpawn = false
+	g.IgnoreGuiInset = true
+	pcall(function() g.Parent = CoreGui end)
+	if not g.Parent then
+		g.Parent = PlayerGui
+	end
+	local f = Instance.new("Frame")
+	f.Name = "Panel"
+	f.Size = UDim2.new(0, 170, 0, 170)
+	f.Position = UDim2.new(0, 12, 0.32, 0)
+	f.BackgroundColor3 = Color3.fromRGB(12, 14, 20)
+	f.BackgroundTransparency = 0.15
+	f.BorderSizePixel = 0
+	f.Active = true
+	f.Draggable = true
+	f.Parent = g
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(1, 0)
+	corner.Parent = f
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(90, 220, 140)
+	stroke.Thickness = 1.5
+	stroke.Transparency = 0.3
+	stroke.Parent = f
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, 0, 0, 16)
+	title.Position = UDim2.new(0, 0, 0, 3)
+	title.BackgroundTransparency = 1
+	title.Text = "RADAR INF"
+	title.TextColor3 = Color3.fromRGB(140, 255, 170)
+	title.TextSize = 11
+	title.Font = Enum.Font.GothamBold
+	title.Parent = f
+	local canvas = Instance.new("Frame")
+	canvas.Name = "Canvas"
+	canvas.Size = UDim2.new(1, -14, 1, -14)
+	canvas.Position = UDim2.new(0, 7, 0, 7)
+	canvas.BackgroundTransparency = 1
+	canvas.ClipsDescendants = true
+	canvas.Parent = f
+	RadarGui = g
+	RadarCanvas = canvas
+	RadarTitle = title
+end
+
+local function RadarDot(pos, color, label, flyPos, pxPerStud, maxD)
+	if not RadarCanvas then
+		return
+	end
+	local r = Root()
+	if not r then
+		return
+	end
+	local rel = pos - r.Position
+	local dist = Vector3.new(rel.X, 0, rel.Z).Magnitude
+	if maxD and dist > maxD then
+		return
+	end
+	local half = RadarCanvas.AbsoluteSize.X / 2
+	local k = pxPerStud or (half / math.max(C.RadarRange, 50))
+	local d = Instance.new("TextButton")
+	local sz = dotSize or 9
+	d.Size = UDim2.new(0, sz, 0, sz)
+	d.Position = UDim2.new(0, half + rel.X * k - sz / 2, 0, half + rel.Z * k - sz / 2)
+	d.BackgroundColor3 = color
+	d.BorderSizePixel = 0
+	d.Text = ""
+	d.AutoButtonColor = false
+	d.Parent = RadarCanvas
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(1, 0)
+	c.Parent = d
+	if label then
+		local t = Instance.new("TextLabel")
+		t.Size = UDim2.new(0, 70, 0, 10)
+		t.Position = UDim2.new(0, 6, 0, -1)
+		t.BackgroundTransparency = 1
+		t.Text = label
+		t.TextColor3 = color
+		t.TextSize = 8
+		t.Font = Enum.Font.Gotham
+		t.TextXAlignment = Enum.TextXAlignment.Left
+		t.Parent = d
+	end
+	if flyPos then
+		d.MouseButton1Click:Connect(function()
+			task.spawn(function()
+				pcall(function()
+					WaitFly(FlyTo(flyPos), 12)
+				end)
+			end)
+		end)
+	end
+end
+
+task.spawn(function()
+	while true do
+		if C.Radar then
+			if not RadarGui or not RadarGui.Parent then
+				BuildRadar()
+			end
+			pcall(function()
+				for _, c in ipairs(RadarCanvas:GetChildren()) do
+					c:Destroy()
+				end
+				local r = Root()
+				if r then
+					local me = Instance.new("Frame")
+					me.Size = UDim2.new(0, 6, 0, 6)
+					me.Position = UDim2.new(0.5, -3, 0.5, -3)
+					me.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+					me.BorderSizePixel = 0
+					me.Parent = RadarCanvas
+					local mc = Instance.new("UICorner")
+					mc.CornerRadius = UDim.new(1, 0)
+					mc.Parent = me
+					EnsureScan(true)
+					local entries = {}
+					for _, e in ipairs(EggCache) do
+						if e.Parent and EggAvailable(e) then
+							local part = EggPart(e)
+							if part then
+								local key = EggKeyOf(e)
+								table.insert(entries, { pos = part.Position, color = TierColors[TierOfKey(key)] or Color3.new(1, 1, 1), label = key, fly = part.Position + Vector3.new(0, 2.5, 0) })
+							end
+						end
+					end
+					local plot = MyPlot()
+					local nest = plot and MyNest()
+					if nest then
+						table.insert(entries, { pos = nest.Position, color = Color3.fromRGB(120, 200, 255), label = "Nest", fly = nest.Position })
+					end
+					for _, s in ipairs(ScanShopDots()) do
+						table.insert(entries, { pos = s.pos, color = Color3.fromRGB(170, 255, 120), label = s.label, fly = s.pos + Vector3.new(0, 3, 0) })
+					end
+					for _, plr in ipairs(Players:GetPlayers()) do
+						if plr ~= LP and plr.Character then
+							local hr = plr.Character:FindFirstChild("HumanoidRootPart")
+							if hr then
+								table.insert(entries, { pos = hr.Position, color = Color3.fromRGB(255, 105, 105), label = nil, fly = nil })
+							end
+						end
+					end
+					local maxD = C.RadarRange
+					if C.RadarInf then
+						maxD = 80
+						for _, en in ipairs(entries) do
+							local dd = Vector3.new(en.pos.X - r.Position.X, 0, en.pos.Z - r.Position.Z).Magnitude
+							if dd > maxD then
+								maxD = dd
+							end
+						end
+					end
+					local half = RadarCanvas.AbsoluteSize.X / 2
+					local k = (half - 6) / math.max(maxD, 50)
+					local bestE, bestS = nil, -math.huge
+					for _, en in ipairs(entries) do
+						if en.fly and en.label and en.label ~= "Nest" and not en.label:lower():find("shop") then
+							local sc = EggScore(en.label)
+							if sc > bestS then
+								bestS = sc
+								bestE = en
+							end
+						end
+					end
+					if RadarTitle then
+						local eggs = 0
+						for _, en in ipairs(entries) do
+							if en.label and en.label ~= "Nest" and not en.label:lower():find("shop") then
+								eggs = eggs + 1
+							end
+						end
+						if bestE then
+							RadarTitle.Text = "BEST " .. bestE.label .. " " .. math.floor(math.max(0, (bestE.pos - r.Position).Magnitude)) .. "m"
+							RadarTitle.TextColor3 = bestE.color
+						else
+							RadarTitle.Text = "RADAR " .. math.floor(maxD) .. "m [" .. eggs .. "]"
+						end
+					end
+					for _, en in ipairs(entries) do
+						local isEgg = en.label and en.label ~= "Nest" and not en.label:lower():find("shop")
+						if isEgg and en ~= bestE then
+							RadarDot(en.pos, en.color, nil, en.fly, k, maxD, 5)
+						else
+							local lbl = en.label
+							if en == bestE then
+								lbl = "★ " .. en.label
+							end
+							RadarDot(en.pos, en.color, lbl, en.fly, k, maxD, en == bestE and 13 or 9)
+						end
+					end
+				end
+			end)
+		end
+		task.wait(0.5)
+	end
+end)
+local misc = tabs.Misc
+misc:AddSection("Character")
+SliderUI(misc, "WS", "Walk Speed", 16, 250, 16)
+SliderUI(misc, "JP", "Jump Power", 50, 250, 50)
+ToggleUI(misc, "InfJump", "Infinite Jump")
+ToggleUI(misc, "NoClip", "NoClip")
+ToggleUI(misc, "ClickTP", "Click TP (Ctrl + Click)")
+misc:AddSection("Performance")
+ToggleUI(misc, "FullBright", "Full Bright", false, function(v)
+	SetFullBright(v)
+end)
+ToggleUI(misc, "SuperLag", "Super Fix Lag (Kill All Effects)", false, function(v)
+	ApplySuperLag(v)
+end)
+misc:AddSection("System")
+ToggleUI(misc, "AntiAFK", "Anti AFK", true)
+misc:AddButton({ Title = "Hop Server", Cooldown = 2, Callback = function()
+	HopServer()
+end })
+misc:AddButton({ Title = "Rejoin Server", Cooldown = 2, Callback = function()
+	TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LP)
+end })
+misc:AddButton({ Title = "Copy Job ID", Cooldown = 1, Callback = function()
+	if setclipboard then
+		setclipboard(game.JobId)
+	end
+end })
+misc:AddButton({ Title = "Copy Place ID", Cooldown = 1, Callback = function()
+	if setclipboard then
+		setclipboard(tostring(game.PlaceId))
+	end
+end })
+local SessionInfo = misc:AddParagraph("Session", "...")
+local startedAt = os.clock()
+task.spawn(function()
+	while true do
+		pcall(function()
+			local mins = math.floor((os.clock() - startedAt) / 60)
+			local ping = math.floor(LP:GetNetworkPing() * 1000)
+			SessionInfo:SetDescription(string.format("Uptime: %dm | Ping: %dms | FPS lock: none", mins, ping))
+		end)
+		task.wait(5)
+	end
+end)
+ToggleUI(misc, "ShowItems", "Show Items Grid (Pets / Eggs / Food / Gears)", false, function(v)
+	BuildItemsUI()
+end)
+misc:AddButton({ Title = "Save Config", Cooldown = 0.5, Callback = function()
+	SaveConfig()
+end })
+misc:AddParagraph("Config", "Config auto-saves to BaconUGC/UgcPetSim.json on every change and loads on start.")
+
+local ItemsGui
+local ItemsScroll
+local function ItemImageFor(item)
+	if not item then
+		return ""
+	end
+	local nm = item.Name
+	local petKey = item:IsA("Tool") and item:GetAttribute("PetKey") or nil
+	if petKey and PetsD[petKey] and PetsD[petKey].Image then
+		return PetsD[petKey].Image
+	end
+	if PetsD[nm] and PetsD[nm].Image then
+		return PetsD[nm].Image
+	end
+	if EggsD[nm] and EggsD[nm].Image then
+		return EggsD[nm].Image
+	end
+	local eggAttr = item:IsA("Model") and item:GetAttribute("Egg") or nil
+	if eggAttr and EggsD[eggAttr] and EggsD[eggAttr].Image then
+		return EggsD[eggAttr].Image
+	end
+	local cat = ShopD and ShopD.Categories
+	if cat then
+		for _, c in pairs(cat) do
+			local cfg = c[nm]
+			if cfg and cfg.ImageId then
+				return cfg.ImageId
+			end
+		end
+	end
+	local tex = item:FindFirstChildWhichIsA("Texture") or item:FindFirstChildWhichIsA("Decal")
+	if tex and tex.Texture ~= "" then
+		return tex.Texture
+	end
+	local ok, tid = pcall(function()
+		return item.TextureId
+	end)
+	if ok and tid and tid ~= "" then
+		return tid
+	end
+	return ""
+end
+local function AmountFor(tool)
+	local data = tool:FindFirstChild("Data")
+	local amt = data and data:FindFirstChild("Amount")
+	if amt and (amt:IsA("NumberValue") or amt:IsA("IntValue")) then
+		return math.floor(amt.Value)
+	end
+	return 1
+end
+local ItemsGui
+local ItemsScroll
+local ItemsPanel
+local function ItemImageFor(item)
+	if not item then
+		return ""
+	end
+	local nm = item.Name
+	local petKey = item:IsA("Tool") and item:GetAttribute("PetKey") or nil
+	if petKey and PetsD[petKey] and PetsD[petKey].Image then
+		return PetsD[petKey].Image
+	end
+	if PetsD[nm] and PetsD[nm].Image then
+		return PetsD[nm].Image
+	end
+	if EggsD[nm] and EggsD[nm].Image then
+		return EggsD[nm].Image
+	end
+	local eggAttr = item:IsA("Model") and item:GetAttribute("Egg") or nil
+	if eggAttr and EggsD[eggAttr] and EggsD[eggAttr].Image then
+		return EggsD[eggAttr].Image
+	end
+	local cat = ShopD and ShopD.Categories
+	if cat then
+		for _, c in pairs(cat) do
+			local cfg = c[nm]
+			if cfg and cfg.ImageId then
+				return cfg.ImageId
+			end
+		end
+	end
+	local tex = item:FindFirstChildWhichIsA("Texture") or item:FindFirstChildWhichIsA("Decal")
+	if tex and tex.Texture ~= "" then
+		return tex.Texture
+	end
+	local ok, tid = pcall(function()
+		return item.TextureId
+	end)
+	if ok and tid and tid ~= "" then
+		return tid
+	end
+	return ""
+end
+local function AmountFor(tool)
+	local data = tool:FindFirstChild("Data")
+	local amt = data and data:FindFirstChild("Amount")
+	if amt and (amt:IsA("NumberValue") or amt:IsA("IntValue")) then
+		return math.floor(amt.Value)
+	end
+	return 1
+end
+local function BuildItemsUI()
+	if not C.ShowItems then
+		if ItemsGui then
+			ItemsGui.Enabled = false
+		end
+		return
+	end
+	if not ItemsGui or not ItemsGui.Parent then
+		ItemsGui = New("ScreenGui", { Name = "BaconShowItemsGui", ResetOnSpawn = false, Enabled = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 997 })
+		pcall(function()
+			ItemsGui.Parent = gethui and gethui() or game:FindFirstChildOfClass("CoreGui") or PG
+		end)
+		ItemsPanel = New("Frame", { Position = UDim2.new(0, 8, 0, 64), Size = UDim2.new(1, -16, 0, 190), BackgroundColor3 = Color3.fromRGB(13, 16, 22), BackgroundTransparency = 0.25, Active = true, BorderSizePixel = 0 }, ItemsGui)
+		New("UICorner", { CornerRadius = UDim.new(0, 10) }, ItemsPanel)
+		New("UIStroke", { Color = Color3.fromRGB(108, 140, 255), Transparency = 0.5, Thickness = 1.2 }, ItemsPanel)
+		local title = New("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 10, 0, 2), Size = UDim2.new(1, -110, 0, 20), Font = Enum.Font.GothamBold, Text = "Items", TextSize = 12, TextColor3 = Color3.fromRGB(232, 236, 244), TextXAlignment = Enum.TextXAlignment.Left }, ItemsPanel)
+		title.Name = "Title"
+		local closeBtn = New("TextButton", { Size = UDim2.fromOffset(24, 24), Position = UDim2.new(1, -30, 0, 3), BackgroundColor3 = Color3.fromRGB(255, 107, 107), Text = "X", Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = Color3.new(1, 1, 1) }, ItemsPanel)
+		New("UICorner", { CornerRadius = UDim.new(0, 6) }, closeBtn)
+		closeBtn.MouseButton1Click:Connect(function()
+			C.ShowItems = false
+			SaveConfig()
+			BuildItemsUI()
+		end)
+		ItemsScroll = New("ScrollingFrame", { BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.new(0, 6, 0, 26), Size = UDim2.new(1, -12, 1, -32), CanvasSize = UDim2.new(0, 0, 0, 0), ScrollBarThickness = 4, ScrollBarImageColor3 = Color3.fromRGB(108, 140, 255), ZIndex = 2 }, ItemsPanel)
+	end
+	ItemsGui.Enabled = true
+	for _, c in ipairs(ItemsScroll:GetChildren()) do
+		c:Destroy()
+	end
+	local rows = {}
+	local bp = LP:FindFirstChildOfClass("Backpack")
+	if bp then
+		for _, t in ipairs(bp:GetChildren()) do
+			if t:IsA("Tool") then
+				table.insert(rows, t)
+			end
+		end
+	end
+	local basket = BasketFolder()
+	if basket then
+		for _, t in ipairs(basket:GetChildren()) do
+			table.insert(rows, t)
+		end
+	end
+	local filtered = {}
+	for _, item in ipairs(rows) do
+		if ItemImageFor(item) ~= "" then
+			table.insert(filtered, item)
+		end
+	end
+	rows = filtered
+	local groups = { Pets = {}, Eggs = {}, Food = {}, Gears = {}, Other = {} }
+	for _, item in ipairs(rows) do
+		local nm = item.Name
+		local petKey = item:IsA("Tool") and item:GetAttribute("PetKey") or nil
+		local g = "Other"
+		if petKey and PetsD[petKey] then
+			g = "Pets"
+		elseif PetsD[nm] then
+			g = "Pets"
+		elseif FoodsD[nm] then
+			g = "Food"
+		elseif EggsD[nm] or (item:IsA("Model") and item:GetAttribute("Egg")) then
+			g = "Eggs"
+		else
+			local cat = ShopD and ShopD.Categories
+			local found = false
+			if cat then
+				for _, c in pairs(cat) do
+					if c[nm] then
+						found = true
+						break
+					end
+				end
+			end
+			g = found and "Gears" or "Other"
+		end
+		table.insert(groups[g], item)
+	end
+	local title = ItemsPanel:FindFirstChild("Title")
+	if title then
+		title.Text = "Items (" .. #rows .. ")"
+	end
+	local cardW, cardH, gap = 52, 58, 6
+	local cols = math.max(4, math.floor((ItemsPanel.AbsoluteSize.X - 20) / (cardW + gap)))
+	local y, maxW = 0, 0
+	for _, gname in ipairs({ "Pets", "Eggs", "Food", "Gears", "Other" }) do
+		local sec = groups[gname]
+		if sec and #sec > 0 then
+			y = y + 16
+			New("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 4, 0, y - 14), Size = UDim2.new(0, 260, 0, 12), Font = Enum.Font.GothamBold, Text = gname .. " (" .. #sec .. ")", TextSize = 11, TextColor3 = Color3.fromRGB(108, 140, 255), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 }, ItemsScroll)
+			local row, col = 0, 0
+			for _, item in ipairs(sec) do
+				local cx = 4 + col * (cardW + gap)
+				local cy = y + row * (cardH + gap)
+				local card = New("Frame", { Size = UDim2.new(0, cardW, 0, cardH), Position = UDim2.new(0, cx, 0, cy), BackgroundTransparency = 1, ZIndex = 3 }, ItemsScroll)
+				New("ImageLabel", { Size = UDim2.new(0, cardW - 6, 0, cardW - 6), Position = UDim2.new(0, 3, 0, 3), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Stretch, ZIndex = 4, Image = ItemImageFor(item) }, card)
+				local amt = AmountFor(item)
+				New("TextLabel", { Size = UDim2.new(0, cardW - 4, 0, 14), Position = UDim2.new(0, 2, 0, -2), BackgroundTransparency = 1, Font = Enum.Font.GothamBold, Text = amt > 1 and ("x" .. amt) or "", TextSize = 10, TextColor3 = Color3.fromRGB(255, 220, 120), TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.4, ZIndex = 6 }, card)
+				New("TextLabel", { Size = UDim2.new(0.95, 0, 0.3, 0), Position = UDim2.new(0.025, 0, 0.35, 0), BackgroundTransparency = 1, Font = Enum.Font.GothamBold, Text = item.Name, TextSize = math.max(7, math.floor(cardW / 7.5)), TextColor3 = Color3.new(1, 1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center, TextStrokeTransparency = 0.35, TextStrokeColor3 = Color3.new(0, 0, 0), ZIndex = 5 }, card)
+				col = col + 1
+				if col >= cols then
+					col = 0
+					row = row + 1
+				end
+			end
+			y = y + (row + 1) * (cardH + gap) + 4
+			maxW = math.max(maxW, (cols * (cardW + gap)) - gap + 12)
+		end
+	end
+	ItemsScroll.CanvasSize = UDim2.new(0, math.max(maxW, 0), 0, y + 8)
+end
+task.spawn(function()
+	while true do
+		task.wait(2)
+		pcall(BuildItemsUI)
+	end
+end)
+local EspGui = New("ScreenGui", { Name = "BaconEsp", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 998 })
+pcall(function()
+	EspGui.Parent = gethui and gethui() or game:FindFirstChildOfClass("CoreGui") or PG
+end)
+local RFallback = {
+	Common = Color3.fromRGB(190, 195, 205),
+	Rare = Color3.fromRGB(85, 150, 255),
+	Epic = Color3.fromRGB(170, 90, 255),
+	Legendary = Color3.fromRGB(255, 170, 40),
+	Mythic = Color3.fromRGB(255, 80, 110),
+	Divine = Color3.fromRGB(70, 240, 190),
+	Ethereal = Color3.fromRGB(245, 245, 255),
+}
+local function ColorOf(r)
+	return RFallback[r] or Color3.fromRGB(235, 235, 235)
+end
+FC = function(n)
+	n = tonumber(n) or 0
+	local units = { { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } }
+	for _, u in ipairs(units) do
+		if n >= u[1] then
+			local v = n / u[1]
+			local s
+			if v >= 100 then
+				s = string.format("%.0f", v)
+			elseif v >= 10 then
+				s = string.format("%.1f", v)
+			else
+				s = string.format("%.2f", v)
+			end
+			if s:find("%.") then
+				s = s:gsub("0+$", "")
+				s = s:gsub("%.$", "")
+			end
+			return s .. u[2]
+		end
+	end
+	return tostring(math.floor(n))
+end
+
+local EspPool = {}
+local function EspRemove(inst)
+	local e = EspPool[inst]
+	if e then
+		pcall(function()
+			e.bill:Destroy()
+		end)
+		pcall(function()
+			e.hl:Destroy()
+		end)
+		EspPool[inst] = nil
+	end
+end
+local function EspEnsure(inst, kind, part, color)
+	if EspPool[inst] then
+		return EspPool[inst]
+	end
+	if not part then
+		return nil
+	end
+	local bill = New("BillboardGui", { Name = "BaconEspBill", Size = UDim2.fromOffset(190, 46), StudsOffset = Vector3.new(0, 2.6, 0), AlwaysOnTop = true, MaxDistance = C.EspDist, Adornee = part }, EspGui)
+	local t1 = New("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Font = Enum.Font.GothamBold, Text = "?", TextSize = 13, TextColor3 = color or Color3.new(1, 1, 1), TextStrokeTransparency = 0.35 }, bill)
+	local t2 = New("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 0, 0, 18), Size = UDim2.new(1, 0, 0, 16), Font = Enum.Font.Gotham, Text = "", TextSize = 11, TextColor3 = Color3.fromRGB(200, 205, 215), TextStrokeTransparency = 0.35 }, bill)
+	local hl = nil
+	if C.Chams and inst:IsA("Model") then
+		hl = New("Highlight", { FillColor = color or Color3.new(1, 1, 1), FillTransparency = 0.65, OutlineColor = color or Color3.new(1, 1, 1), OutlineTransparency = 0, DepthMode = Enum.HighlightDepthMode.AlwaysOnTop, Adornee = inst }, EspGui)
+	end
+	local e = { bill = bill, t1 = t1, t2 = t2, hl = hl, kind = kind }
+	EspPool[inst] = e
+	return e
+end
+local function EspColorFor(kind, inst)
+	if kind == "egg" then
+		return ColorOf(EggRarityOf(EggKeyOf(inst)))
+	elseif kind == "pet" then
+		return ColorOf(PetRarityOf(inst))
+	end
+	return Color3.fromRGB(108, 140, 255)
+end
+local function EggText(inst)
+	local key = EggKeyOf(inst)
+	local mut = inst:GetAttribute("Mutation")
+	local extra = EggRarityOf(key)
+	if mut and mut ~= "" and mut ~= "None" then
+		extra = extra .. " | " .. tostring(mut)
+	end
+	local luck = EggLuckOf(key)
+	if luck > 0 then
+		extra = extra .. " | x" .. FC(luck)
+	end
+	local rem = inst:GetAttribute("RemainingGrowth")
+	local el = inst:GetAttribute("GrowthElapsed")
+	local gt = inst:GetAttribute("GrowthTime")
+	local pct = nil
+	if rem ~= nil and gt ~= nil and gt > 0 then
+		pct = math.clamp((1 - rem / gt) * 100, 0, 100)
+	elseif el ~= nil and gt ~= nil and gt > 0 then
+		pct = math.clamp(el / gt * 100, 0, 100)
+	end
+	if pct then
+		extra = extra .. " | " .. string.format("%d%%", pct)
+	end
+	local priv = inst:GetAttribute("PrivateTo")
+	if priv then
+		extra = extra .. " | Private"
+	end
+	return tostring(key), extra
+end
+task.spawn(function()
+	while true do
+		local want = {}
+		local rp = Root()
+		if C.ESPP then
+			for _, pl in ipairs(Players:GetPlayers()) do
+				if pl ~= LP and pl.Character and pl.Character:FindFirstChild("HumanoidRootPart") then
+					want[pl.Character] = "player"
+				end
+			end
+		end
+		if C.ESPPet then
+			for _, m in ipairs(CollectionService:GetTagged("Pet")) do
+				if EggPart(m) then
+					if not C.EspOnlyMine or m:GetAttribute("OwnerUserId") == LP.UserId then
+						want[m] = "pet"
+					end
+				end
+			end
+		end
+		if C.ESPEgg then
+			EnsureScan()
+			for _, e in ipairs(EggCache) do
+				if e.Parent and EggPart(e) then
+					want[e] = "egg"
+				end
+			end
+		end
+		if C.ESPCash then
+			if os.clock() - lastCashScan > 2.5 then
+				pcall(RescanCash)
+			end
+			for _, p in ipairs(CashCache) do
+				if p.Parent then
+					want[p] = "cash"
+				end
+			end
+		end
+		if C.ESPNest then
+			local plot = MyPlot()
+			if plot then
+				for _, d in ipairs(plot:GetDescendants()) do
+					if d.Name:lower():find("nest") and EggPart(d) then
+						want[d] = "nest"
+					end
+				end
+			end
+		end
+		for inst in pairs(EspPool) do
+			if not want[inst] or not inst.Parent then
+				EspRemove(inst)
+			end
+		end
+		for inst, kind in pairs(want) do
+			local col = EspColorFor(kind, inst)
+			local part
+			if inst:IsA("BasePart") then
+				part = inst
+			elseif kind == "player" then
+				part = inst:FindFirstChild("HumanoidRootPart") or EggPart(inst)
+			else
+				part = EggPart(inst)
+			end
+			local e = EspPool[inst] or EspEnsure(inst, kind, part, col)
+			if e then
+				e.bill.MaxDistance = C.EspDist
+				if not C.Chams and e.hl then
+					pcall(function()
+						e.hl:Destroy()
+					end)
+					e.hl = nil
+				elseif C.Chams and not e.hl and inst:IsA("Model") then
+					pcall(function()
+						e.hl = New("Highlight", { FillColor = col, FillTransparency = 0.65, OutlineColor = col, OutlineTransparency = 0, DepthMode = Enum.HighlightDepthMode.AlwaysOnTop, Adornee = inst }, EspGui)
+					end)
+				end
+				if rp and part then
+					local dist = math.floor((part.Position - rp.Position).Magnitude)
+					local a, b
+					if kind == "egg" then
+						a, b = EggText(inst)
+					elseif kind == "pet" then
+						a = tostring(inst:GetAttribute("PetName") or inst:GetAttribute("PetKey") or inst.Name)
+						local mut = inst:GetAttribute("Mutation")
+						b = (PetRarityOf(inst) or "") .. (mut and mut ~= "None" and (" | " .. tostring(mut)) or "") .. " | $" .. FC(PetIncome(inst)) .. "/s"
+					elseif kind == "player" then
+						a = inst.Name
+						local h = inst:FindFirstChildOfClass("Humanoid")
+						b = h and ("HP " .. math.floor(h.Health)) or ""
+					elseif kind == "cash" then
+						a = "Cash"
+						local amt = inst:GetAttribute("Amount")
+						b = amt and ("$" .. FC(amt)) or ""
+					else
+						a = "Nest"
+						b = ""
+					end
+					e.t1.Text = a
+					e.t1.TextColor3 = col
+					e.t2.Text = (b ~= "" and (b .. " | ") or "") .. dist .. "m"
+				end
+			end
+		end
+		task.wait(0.3)
+	end
+end)
+
+task.spawn(function()
+	while true do
+		task.wait(1)
+		if C.Kaitun and not C.AutoEgg then
+			C.AutoEgg = true
+			ApplyMirror("Toggles", "AutoEgg", true)
+		end
+		if C.Kaitun and not C.AutoHatch then
+			C.AutoHatch = true
+			ApplyMirror("Toggles", "AutoHatch", true)
+		end
+		if C.Kaitun and not C.AutoCash then
+			C.AutoCash = true
+			ApplyMirror("Toggles", "AutoCash", true)
+		end
+	end
+end)
+
+SaveConfig()
