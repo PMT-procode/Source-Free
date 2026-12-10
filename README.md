@@ -59,12 +59,12 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/PMT-procode/Source-Fr
 ## Stats
 
 <p align="center">
-  <img src="https://github-readme-stats.vercel.app/api?username=PMT-procode&show_icons=true&hide_border=true&theme=github_dark&bg_color=0D1117&title_color=8FA9BF&text_color=C9D1D9&icon_color=8FA9BF" alt="PMT-procode GitHub stats" height="165" />
   <img src="https://streak-stats.demolab.com?user=PMT-procode&theme=github-dark&hide_border=true&background=0D1117&ring=8FA9BF&fire=8FA9BF&currStreakLabel=8FA9BF&sideLabels=8FA9BF" alt="PMT-procode streak" height="165" />
+  <img src="https://github-profile-summary-cards.vercel.app/api/cards/stats?username=PMT-procode&theme=github_dark" alt="PMT-procode stats" height="165" />
 </p>
 
 <p align="center">
-  <img src="https://github-readme-activity-graph.vercel.app/graph?username=PMT-procode&bg_color=0D1117&color=8FA9BF&line=8FA9BF&point=FFFFFF&area=true&area_color=8FA9BF&hide_border=true" alt="PMT-procode activity graph" width="100%" />
+  <img src="https://github-profile-summary-cards.vercel.app/api/cards/productive-time?username=PMT-procode&theme=github_dark&utcOffset=7" alt="PMT-procode productive time chart" width="100%" />
 </p>
 
 ## Disclaimer
@@ -72,5 +72,9 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/PMT-procode/Source-Fr
 For educational purposes only. Using scripts may violate Roblox's Terms of Service and can result in moderation action on your account. Use at your own risk. Not affiliated with Roblox Corporation.
 
 <img src="wave.svg" alt="" width="100%" />
+
+<p align="center">
+  <img src="https://komarev.com/ghpvc/?username=PMT-procode&style=for-the-badge&color=8FA9BF&label=views" alt="Views counter" />
+</p>
 
 <p align="center"><sub>Built by <a href="https://github.com/PMT-procode">PMT-procode</a> · Source-Free © 2026 · Free to use</sub></p>
