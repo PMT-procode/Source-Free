@@ -1,0 +1,1752 @@
+-- by trieu, vinh is scamer
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+local TeleportService = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
+local VirtualUser = game:GetService("VirtualUser")
+local LP = Players.LocalPlayer
+local PG = LP:WaitForChild("PlayerGui")
+local WP = workspace
+local UNP = table.unpack or unpack
+
+local lib = nil
+pcall(function()
+	lib = loadstring(game:HttpGet("https://raw.githubusercontent.com/Dev-BaconHub/hack/refs/heads/main/Skibidi.lua"))()
+end)
+if type(lib) ~= "table" or not lib.MakeWindow then
+	error("JJKSupportHub: UI library failed to load")
+end
+
+local VIM = nil
+pcall(function()
+	VIM = game:GetService("VirtualInputManager")
+end)
+
+local Knit = nil
+pcall(function()
+	Knit = require(RS:WaitForChild("Knit", 20):WaitForChild("Knit", 20))
+end)
+local function KC(name)
+	if not Knit then
+		return nil
+	end
+	local c = nil
+	pcall(function()
+		c = Knit.GetController(name)
+	end)
+	return c
+end
+local function KS(name)
+	if not Knit then
+		return nil
+	end
+	local s = nil
+	pcall(function()
+		s = Knit.GetService(name)
+	end)
+	return s
+end
+local svcCache = {}
+local function SVC(name)
+	if svcCache[name] then
+		return svcCache[name]
+	end
+	local s = KS(name)
+	if s then
+		svcCache[name] = s
+	end
+	return s
+end
+
+local KB = nil
+local function KBsig(action, phase)
+	if KB == nil then
+		pcall(function()
+			KB = RS:WaitForChild("Keybind", 15):WaitForChild("Combat", 15)
+		end)
+		if KB == nil then
+			KB = false
+		end
+	end
+	if KB and KB ~= false then
+		local a = KB:FindFirstChild(action)
+		if a then
+			return a:FindFirstChild(phase)
+		end
+	end
+	return nil
+end
+
+local function New(cls, props, parent)
+	local o = Instance.new(cls)
+	for k, v in pairs(props) do
+		o[k] = v
+	end
+	o.Parent = parent
+	return o
+end
+
+local function Char()
+	return LP.Character
+end
+local function Hum()
+	local c = Char()
+	return c and c:FindFirstChildOfClass("Humanoid")
+end
+local function Root()
+	local c = Char()
+	return c and (c:FindFirstChild("HumanoidRootPart") or c:FindFirstChildWhichIsA("BasePart"))
+end
+local function MyInfo()
+	local c = Char()
+	return c and c:FindFirstChild("Info")
+end
+local function HasFlag(info, name)
+	return info ~= nil and info:FindFirstChild(name) ~= nil
+end
+local function MyAttacking()
+	local i = MyInfo()
+	if not i then
+		return false
+	end
+	return HasFlag(i, "Item") or HasFlag(i, "InSkill")
+end
+local function Stunned()
+	local i = MyInfo()
+	if not i then
+		return true
+	end
+	if HasFlag(i, "Stun") or HasFlag(i, "Knockback") or HasFlag(i, "Stagger") then
+		return true
+	end
+	local h = Hum()
+	if h and h.Health <= 0 then
+		return true
+	end
+	return false
+end
+
+local C = {
+	AimAssist = true,
+	AimOnAttackOnly = true,
+	CameraLock = false,
+	AimFOV = 120,
+	AimPart = "HumanoidRootPart",
+	VisCheck = true,
+	PickMode = "Nearest",
+	ShowTarget = true,
+	AutoBlock = false,
+	BlockRange = 16,
+	BlockOnlySkill = true,
+	BlockFace = true,
+	AutoDashBack = false,
+	DashThreatRange = 12,
+	DashOnQ = true,
+	DashInf = true,
+	AutoM1 = false,
+	M1Range = 13,
+	M1Delay = 0.24,
+	FrontOnly = true,
+	AutoSkill = false,
+	AutoCounter = false,
+	CounterPick = "",
+	StrictCounter = true,
+	CancelCast = false,
+	DoubleTap = false,
+	DoubleDelay = 0.35,
+	AutoBurst = true,
+	AutoClash = false,
+	SkillPick = "",
+	BreakPick = "",
+	VoidPick = "",
+	AutoBreak = false,
+	AutoBackstab = false,
+	AutoChase = false,
+	M1AfterDash = 0,
+	DashAfterSkill = false,
+	GameLockAim = false,
+	RestoreLock = true,
+	AimWhitelist = {},
+	SkillKey = 1,
+	M1PerCombo = 4,
+	NoStun = false,
+	VoidAuto = false,
+	VoidSkillKey = 4,
+	VoidRange = 11,
+	VoidHP = 25,
+	ESPPlayer = false,
+	ESPTarget = true,
+	Chams = false,
+	FullBright = false,
+	FPSBoost = false,
+	WS = 16,
+	JP = 50,
+	InfJump = false,
+	NoClip = false,
+	AntiAFK = true,
+	AutoSave = true,
+}
+
+local ConfigFile = "BaconJJK/Support.json"
+local SavePending = false
+local function SaveConfig()
+	if type(writefile) ~= "function" then
+		return
+	end
+	SavePending = true
+	task.spawn(function()
+		task.wait(0.5)
+		if not SavePending then
+			return
+		end
+		SavePending = false
+		pcall(function()
+			local body = HttpService:JSONEncode(C)
+			if type(isfile) == "function" and isfile(ConfigFile) then
+				delfile(ConfigFile)
+			end
+			writefile(ConfigFile, body)
+		end)
+	end)
+end
+local function LoadConfig()
+	if type(readfile) ~= "function" or type(isfile) ~= "function" then
+		return
+	end
+	local ok, res = pcall(function()
+		if isfile(ConfigFile) then
+			return HttpService:JSONDecode(readfile(ConfigFile))
+		end
+	end)
+	if ok and type(res) == "table" then
+		for k, v in pairs(res) do
+			if C[k] ~= nil then
+				C[k] = v
+			end
+		end
+	end
+end
+LoadConfig()
+task.spawn(function()
+	while true do
+		task.wait(60)
+		if C.AutoSave then
+			SaveConfig()
+		end
+	end
+end)
+LP.Idled:Connect(function()
+	if C.AntiAFK then
+		pcall(function()
+			VirtualUser:CaptureController()
+			VirtualUser:ClickButton2(Vector2.new())
+		end)
+	end
+end)
+
+local function FighterFolder()
+	return WP:FindFirstChild("Characters") or WP
+end
+local function Alive(ch)
+	if not ch or not ch.Parent then
+		return false
+	end
+	local h = ch:FindFirstChildOfClass("Humanoid")
+	return h ~= nil and h.Health > 0
+end
+local function IsEnemy(ch)
+	if ch == Char() then
+		return false
+	end
+	local plr = Players:GetPlayerFromCharacter(ch)
+	if plr then
+		if plr.Team and LP.Team and plr.Team == LP.Team and plr.Team.Name ~= "Neutral" then
+			return false
+		end
+		return true
+	end
+	local i = ch:FindFirstChild("Info")
+	if i and i:FindFirstChild("NPC") then
+		return true
+	end
+	return false
+end
+local function FightChars()
+	local out = {}
+	for _, ch in ipairs(FighterFolder():GetChildren()) do
+		if ch:IsA("Model") and Alive(ch) and IsEnemy(ch) and ch:FindFirstChild("HumanoidRootPart") then
+			table.insert(out, ch)
+		end
+	end
+	return out
+end
+local function VisClear(from, to)
+	if not C.VisCheck then
+		return true
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { Char(), WP:FindFirstChild("Effects") }
+	return WP:Raycast(from, to - from, params) == nil
+end
+local function DistTo(ch)
+	local r = Root()
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	if not r or not hrp then
+		return math.huge
+	end
+	return (hrp.Position - r.Position).Magnitude
+end
+local CurrentTarget = nil
+local function PickTarget()
+	local r = Root()
+	local cam = WP.CurrentCamera
+	if not r then
+		return nil
+	end
+	local best, bs = nil, -math.huge
+	local wl = type(C.AimWhitelist) == "table" and #C.AimWhitelist > 0 and C.AimWhitelist or nil
+	for _, ch in ipairs(FightChars()) do
+		local hrp = ch:FindFirstChild("HumanoidRootPart")
+		local h = ch:FindFirstChildOfClass("Humanoid")
+		if hrp and h then
+			if wl then
+				local plr = Players:GetPlayerFromCharacter(ch)
+				local hit = false
+				if plr then
+					for _, nm in ipairs(wl) do
+						if nm == plr.Name then
+							hit = true
+							break
+						end
+					end
+				end
+				if not hit then
+					continue
+				end
+			end
+			local d = (hrp.Position - r.Position).Magnitude
+			if d <= (tonumber(C.AimFOV) or 120) then
+				local s = -d
+				if C.PickMode == "Lowest HP" then
+					s = -h.Health
+				elseif C.PickMode == "Crosshair" and cam then
+					local dir = (hrp.Position - cam.CFrame.Position).Unit
+					s = dir:Dot(cam.CFrame.LookVector) * 100 - d * 0.1
+				end
+				if VisClear(r.Position, hrp.Position) then
+					s = s + 25
+				end
+				if s > bs then
+					bs = s
+					best = ch
+				end
+			end
+		end
+	end
+	return best
+end
+local function Attacking(ch)
+	local i = ch and ch:FindFirstChild("Info")
+	if i and (HasFlag(i, "InSkill") or HasFlag(i, "Item")) then
+		return true
+	end
+	local h = ch and ch:FindFirstChildOfClass("Humanoid")
+	if not h then
+		return false
+	end
+	local ok, tracks = pcall(function()
+		return h:GetPlayingAnimationTracks()
+	end)
+	if not ok or type(tracks) ~= "table" then
+		return false
+	end
+	for _, t in ipairs(tracks) do
+		local n = (t.Animation and t.Animation.Name or ""):lower()
+		if n ~= "" and not (n:find("idle") or n:find("walk") or n:find("run") or n:find("jump") or n:find("fall") or n:find("land") or n:find("block") or n:find("stun")) then
+			return true
+		end
+	end
+	return false
+end
+local function FacingMe(ch)
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	local r = Root()
+	if not hrp or not r then
+		return false
+	end
+	local dir = r.Position - hrp.Position
+	local flat = Vector3.new(dir.X, 0, dir.Z)
+	if flat.Magnitude < 0.5 then
+		return true
+	end
+	return hrp.CFrame.LookVector:Dot(flat.Unit) > 0.35
+end
+local function InFrontOfMe(ch)
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	local r = Root()
+	if not hrp or not r then
+		return false
+	end
+	local dir = hrp.Position - r.Position
+	local flat = Vector3.new(dir.X, 0, dir.Z)
+	if flat.Magnitude < 2 then
+		return true
+	end
+	return r.CFrame.LookVector:Dot(flat.Unit) > 0.25
+end
+local function FlatDirTo(pos)
+	local r = Root()
+	if not r then
+		return nil
+	end
+	local d = pos - r.Position
+	local f = Vector3.new(d.X, 0, d.Z)
+	if f.Magnitude < 0.1 then
+		return nil
+	end
+	return f.Unit
+end
+local function FaceDir(dir)
+	local r = Root()
+	if not r or not dir then
+		return
+	end
+	local p = r.Position
+	pcall(function()
+		r.CFrame = CFrame.lookAt(p, p + dir)
+	end)
+end
+local function FaceTarget(ch)
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	if not hrp then
+		return
+	end
+	local d = FlatDirTo(hrp.Position)
+	if d then
+		FaceDir(d)
+	end
+end
+local function PressKey(keycode, down)
+	if not VIM then
+		return
+	end
+	pcall(function()
+		VIM:SendKeyEvent(down, keycode, false, game)
+	end)
+end
+local function KeyTap(keycode)
+	PressKey(keycode, true)
+	task.wait(0.04)
+	PressKey(keycode, false)
+end
+local mcCache = nil
+local function MC()
+	if mcCache then
+		return mcCache
+	end
+	mcCache = KC("MovementController")
+	return mcCache
+end
+local function DropLock()
+	local mc = MC()
+	if mc then
+		mc.LockOn = nil
+	end
+	LP:SetAttribute("LockOn", nil)
+	pcall(function()
+		local lt = LP.PlayerGui:FindFirstChild("Controls") and LP.PlayerGui.Controls:FindFirstChild("LockTarget")
+		if lt then
+			lt.Adornee = nil
+			lt.Enabled = false
+		end
+	end)
+	pcall(function()
+		_G.Shift = false
+	end)
+end
+local function SetGameLock(ch)
+	local mc = MC()
+	if mc and ch and ch.Parent then
+		mc.LockOn = ch
+	end
+end
+local msAt = 0
+local msCache = {}
+local function MovesetEntries()
+	if os.clock() - msAt < 2 and #msCache > 0 then
+		return msCache
+	end
+	msAt = os.clock()
+	local out = {}
+	local c = Char()
+	local ms = c and c:FindFirstChild("Moveset")
+	if ms then
+		for _, e in ipairs(ms:GetChildren()) do
+			local k = tonumber(e:GetAttribute("Key"))
+			if e:GetAttribute("AWK") and c:GetAttribute("InUlt") then
+				continue
+			end
+			if e:GetAttribute("AWK2") and not c:GetAttribute("InUlt") then
+				continue
+			end
+			table.insert(out, { Key = k, Name = e.Name, Entry = e })
+		end
+	end
+	msCache = out
+	return out
+end
+local function SkillChoices()
+	local out = { "(none)" }
+	for _, m in ipairs(MovesetEntries()) do
+		table.insert(out, tostring(m.Key or "?") .. ": " .. m.Name)
+	end
+	return out
+end
+local function EntryByChoice(choice)
+	if not choice or choice == "" or choice == "(none)" then
+		return nil
+	end
+	for _, m in ipairs(MovesetEntries()) do
+		if tostring(m.Key or "?") .. ": " .. m.Name == choice then
+			return m.Entry
+		end
+	end
+	return nil
+end
+local function FireEntry(entry, state)
+	if not entry or not entry.Parent then
+		return false
+	end
+	local svcName = entry:GetAttribute("Service")
+	local svc = svcName and SVC(svcName)
+	if not svc or not svc[state] then
+		return false
+	end
+	local h = Hum()
+	local inAir = h and h.FloorMaterial == Enum.Material.Air
+	local mv = Vector3.zero
+	pcall(function()
+		local cm = require(LP.PlayerScripts.PlayerModule.ControlModule)
+		mv = cm:GetMoveVector()
+	end)
+	local extra = { inAir, CurrentTarget, CurrentTarget and CurrentTarget:FindFirstChild("HumanoidRootPart"), mv, h and h.Jump == true }
+	if state == "Deactivated" then
+		extra = nil
+		pcall(function()
+			local base = svcName:sub(1, #svcName - 7)
+			local ctl = KC(base .. "Controller")
+			if ctl and ctl.ToolDeactivate then
+				extra = ctl.ToolDeactivate(Char())
+			end
+		end)
+	end
+	pcall(function()
+		svc[state]:Fire(entry, extra)
+	end)
+	return true
+end
+local function CastSkill(pick)
+	local entry = EntryByChoice(pick)
+	if not entry then
+		return false
+	end
+	local ok = FireEntry(entry, "Activated")
+	if not ok then
+		return false
+	end
+	if C.CancelCast or C.DoubleTap then
+		task.delay(math.max(0.15, tonumber(C.DoubleDelay) or 0.35), function()
+			pcall(function()
+				if C.CancelCast then
+					FireEntry(entry, "Deactivated")
+					task.wait(0.12)
+					FireEntry(entry, "Activated")
+				elseif C.DoubleTap then
+					FireEntry(entry, "Activated")
+				end
+			end)
+		end)
+	end
+	return true
+end
+local function FireSkillKey(key)
+	local c = Char()
+	local ms = c and c:FindFirstChild("Moveset")
+	if not ms then
+		KeyTap(Enum.KeyCode[key])
+		return
+	end
+	for _, entry in ipairs(ms:GetChildren()) do
+		if tonumber(entry:GetAttribute("Key")) == key then
+			FireEntry(entry, "Activated")
+			return
+		end
+	end
+	KeyTap(Enum.KeyCode[key])
+end
+
+local function FireUlt()
+	local asig = KBsig("Awaken", "Pressed")
+	if asig then
+		pcall(function()
+			asig:Fire()
+		end)
+		task.wait(0.1)
+		local rl = KBsig("Awaken", "Released")
+		if rl then
+			pcall(function()
+				rl:Fire()
+			end)
+		end
+		return
+	end
+	local c = Char()
+	local ms = c and c:FindFirstChild("Moveset")
+	if not ms then
+		KeyTap(Enum.KeyCode.G)
+		return
+	end
+	for _, entry in ipairs(ms:GetChildren()) do
+		if entry:GetAttribute("Ultimate") or (entry:GetAttribute("AWK") and not c:GetAttribute("InUlt")) then
+			local svcName = entry:GetAttribute("Service")
+			local svc = svcName and SVC(svcName)
+			if svc then
+				pcall(function()
+					if svc.Ultimate then
+						svc.Ultimate:Fire(entry, nil)
+					elseif svc.Activated then
+						svc.Activated:Fire(entry, { false, nil, nil, Vector3.zero, false })
+					end
+				end)
+				return
+			end
+		end
+	end
+	KeyTap(Enum.KeyCode.G)
+end
+local function FireM1()
+	local tc = KC("ToolController")
+	if tc and tc.Melee then
+		local ok = pcall(function()
+			tc:Melee()
+		end)
+		if ok then
+			return true
+		end
+	end
+	local pr = KBsig("Melee", "Pressed")
+	if pr then
+		pcall(function()
+			pr:Fire()
+		end)
+		task.wait(0.06)
+		local rl = KBsig("Melee", "Released")
+		if rl then
+			pcall(function()
+				rl:Fire()
+			end)
+		end
+		return true
+	end
+	local svc = SVC("ItemService")
+	if svc and svc.M1 then
+		pcall(function()
+			svc.M1:Fire()
+		end)
+		return true
+	end
+	return false
+end
+
+local blockHeld = false
+local lastBlockAttempt = 0
+local function BlockedNow()
+	return HasFlag(MyInfo(), "Block")
+end
+local function SetBlock(on)
+	local now = os.clock()
+	if on == blockHeld and BlockedNow() == on then
+		return
+	end
+	if now - lastBlockAttempt < 0.35 then
+		return
+	end
+	lastBlockAttempt = now
+	blockHeld = on
+	local sig = KBsig("Block", on and "Pressed" or "Released")
+	if sig then
+		pcall(function()
+			sig:Fire()
+		end)
+	end
+	pcall(function()
+	local bs = SVC("BlockService")
+	if bs then
+		if on and bs.Activated then
+			bs.Activated:Fire(nil)
+		elseif not on and bs.Deactivated then
+			bs.Deactivated:Fire()
+		end
+	end
+	end)
+end
+local function ForceUnblock()
+	if BlockedNow() then
+		SetBlock(false)
+	end
+	blockHeld = false
+end
+
+local function DashRaw(dirName)
+	local i = MyInfo()
+	if i then
+		pcall(function()
+			for _, fname in ipairs({ "NoDash", "InDash", "NoParkour" }) do
+				local f = i:FindFirstChild(fname)
+				if f then
+					f:Destroy()
+				end
+			end
+		end)
+	end
+	local mc = KC("MovementController")
+	if mc then
+		pcall(function()
+			if mc.DashRequest then
+				mc:DashRequest()
+			end
+		end)
+		return true
+	end
+	local ms = SVC("MovementService")
+	if ms and ms.Dash then
+		pcall(function()
+			ms.Dash:Fire(dirName, true)
+		end)
+		return true
+	end
+	local mc = KC("MovementController")
+	if mc and mc.DashRequest then
+		pcall(function()
+			mc:DashRequest()
+		end)
+		return true
+	end
+	KeyTap(Enum.KeyCode.Q)
+	return true
+end
+local function DashWorldDir(dir)
+	FaceDir(dir)
+	DashRaw("Front")
+end
+local function DashBehindTarget(ch)
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	local r = Root()
+	if not hrp or not r then
+		return
+	end
+	local back = hrp.CFrame * CFrame.new(0, 0, 4.5)
+	local dir = FlatDirTo(back.Position)
+	if dir then
+		FaceDir(dir)
+	end
+	DashRaw("Front")
+	task.wait(0.16)
+	local r2 = Root()
+	if r2 and (r2.Position - back.Position).Magnitude > 4 then
+		local old = r2.CFrame
+		local steps = 4
+		for s = 1, steps do
+			if not r2.Parent then
+				break
+			end
+			r2.CFrame = old:Lerp(back, s / steps)
+			task.wait(0.02)
+		end
+		if r2.Parent then
+			r2.CFrame = CFrame.lookAt(back.Position, hrp.Position)
+		end
+	end
+end
+
+task.spawn(function()
+	while true do
+		if C.NoStun then
+			pcall(function()
+				local i = MyInfo()
+				if i then
+					for _, flag in ipairs({ "Stun", "Stagger", "Knockback", "Ragdoll" }) do
+						local f = i:FindFirstChild(flag)
+						if f then
+							f:Destroy()
+						end
+					end
+				end
+				local h = Hum()
+				if h and h.PlatformStand then
+					h.PlatformStand = false
+				end
+			end)
+		end
+		task.wait(0.08)
+	end
+end)
+
+RunService:BindToRenderStep("JJK_Aim", Enum.RenderPriority.Character.Value + 1, function()
+	pcall(function()
+		local t = CurrentTarget
+		if not t or not t.Parent then
+			return
+		end
+		local aiming = false
+		if C.AimAssist and not Stunned() then
+			aiming = (not C.AimOnAttackOnly) or MyAttacking()
+		end
+		if aiming then
+			local mc = MC()
+			if mc and mc.LockOn ~= nil then
+				DropLock()
+			end
+			FaceTarget(t)
+			if C.GameLockAim then
+				SetGameLock(t)
+			end
+		end
+		if C.GameLockAim and not aiming then
+			local mc = MC()
+			if mc and mc.LockOn ~= nil then
+				DropLock()
+			end
+		end
+		if C.CameraLock then
+			local cam = WP.CurrentCamera
+			local part = t:FindFirstChild(C.AimPart) or t:FindFirstChild("HumanoidRootPart")
+			if cam and part then
+				local pos = part.Position
+				local look = CFrame.lookAt(cam.CFrame.Position, pos)
+				cam.CFrame = cam.CFrame:Lerp(look, 0.25)
+			end
+		end
+	end)
+end)
+
+task.spawn(function()
+	while true do
+		pcall(function()
+			if C.AimAssist or C.CameraLock or C.AutoM1 or C.AutoBlock or C.AutoDashBack or C.AutoSkill or C.VoidAuto then
+				CurrentTarget = PickTarget()
+			else
+				CurrentTarget = nil
+			end
+		end)
+		task.wait(0.12)
+	end
+end)
+
+task.spawn(function()
+	while true do
+		if C.AutoBlock then
+			pcall(function()
+				if Stunned() then
+					return
+				end
+				local threat = nil
+				for _, ch in ipairs(FightChars()) do
+					local d = DistTo(ch)
+					if d <= (tonumber(C.BlockRange) or 16) and FacingMe(ch) and Attacking(ch) then
+						if not C.BlockOnlySkill or HasFlag(ch:FindFirstChild("Info"), "InSkill") or HasFlag(ch:FindFirstChild("Info"), "Item") then
+							threat = ch
+							break
+						end
+					end
+				end
+				if threat then
+					if C.BlockFace then
+						FaceTarget(threat)
+					end
+					SetBlock(true)
+				else
+					SetBlock(false)
+				end
+			end)
+		elseif BlockedNow() then
+			ForceUnblock()
+		end
+		task.wait(0.08)
+	end
+end)
+
+task.spawn(function()
+	while true do
+		if C.AutoDashBack then
+			pcall(function()
+				if Stunned() then
+					return
+				end
+				for _, ch in ipairs(FightChars()) do
+					local d = DistTo(ch)
+					if d <= (tonumber(C.DashThreatRange) or 12) and FacingMe(ch) and Attacking(ch) then
+						DashBehindTarget(ch)
+						task.wait(0.7)
+						break
+					end
+				end
+			end)
+		end
+		task.wait(0.12)
+	end
+end)
+
+UIS.InputBegan:Connect(function(input, processed)
+	if processed then
+		return
+	end
+	if input.KeyCode == Enum.KeyCode.Q and C.DashOnQ then
+		task.spawn(function()
+			pcall(function()
+				local t = CurrentTarget or PickTarget()
+				if t and DistTo(t) < 60 then
+					local hrp = t:FindFirstChild("HumanoidRootPart")
+					if hrp then
+						local back = hrp.CFrame * CFrame.new(0, 0, 4)
+						local dir = FlatDirTo(back.Position)
+						if dir then
+							FaceDir(dir)
+						end
+					end
+				end
+			end)
+		end)
+	end
+end)
+
+task.spawn(function()
+	local hits = 0
+	while true do
+		if C.AutoM1 then
+			pcall(function()
+				if Stunned() then
+					hits = 0
+					return
+				end
+				local t = CurrentTarget or PickTarget()
+				if not t then
+					return
+				end
+				local d = DistTo(t)
+				if d > (tonumber(C.M1Range) or 13) then
+					hits = 0
+					return
+				end
+				if C.FrontOnly and not InFrontOfMe(t) then
+					if C.AimAssist then
+						FaceTarget(t)
+					end
+					return
+				end
+				if Attacking(t) and d < 6 then
+					return
+				end
+				FireM1()
+				hits = hits + 1
+				if C.AutoSkill and hits >= (tonumber(C.M1PerCombo) or 4) then
+					hits = 0
+					CastSkill(C.SkillPick)
+				end
+				task.wait(math.max(0.12, tonumber(C.M1Delay) or 0.24))
+			end)
+		else
+			hits = 0
+		end
+		task.wait(0.05)
+	end
+end)
+
+local voidBusy = false
+local function VoidKill(t)
+	if voidBusy then
+		return
+	end
+	voidBusy = true
+	task.spawn(function()
+		pcall(function()
+			local r = Root()
+			local hrp = t and t:FindFirstChild("HumanoidRootPart")
+			if not r or not hrp or not r.Parent then
+				return
+			end
+			local old = r.CFrame
+			FaceTarget(t)
+			if not CastSkill(C.VoidPick) then
+				FireSkillKey(tonumber(C.VoidSkillKey) or 4)
+			end
+			task.wait(0.35)
+			local grabFlags = { "Grabbed", "Grab", "Enchain", "Held", "Tendril", "Rika" }
+			local ti = t:FindFirstChild("Info")
+			local held = false
+			if ti then
+				for _, f in ipairs(grabFlags) do
+					if HasFlag(ti, f) then
+						held = true
+						break
+					end
+				end
+			end
+			if not held and (not ti or not HasFlag(ti, "Stun")) then
+				task.wait(0.15)
+			end
+			local steps = 6
+			local dest = CFrame.new(Vector3.new(0, -700, 0))
+			for s = 1, steps do
+				if not r.Parent then
+					break
+				end
+				r.CFrame = old:Lerp(dest, s / steps)
+				task.wait(0.03)
+			end
+			task.wait(0.6)
+			for s = 1, steps do
+				if not r.Parent then
+					break
+				end
+				r.CFrame = dest:Lerp(old, s / steps)
+				task.wait(0.03)
+			end
+			if r.Parent then
+				r.CFrame = old
+			end
+		end)
+		voidBusy = false
+	end)
+end
+
+task.spawn(function()
+	while true do
+		if C.VoidAuto then
+			pcall(function()
+				if Stunned() or voidBusy then
+					return
+				end
+				local t = CurrentTarget or PickTarget()
+				if not t then
+					return
+				end
+				local h = t:FindFirstChildOfClass("Humanoid")
+				if h and h.MaxHealth > 0 and h.Health / h.MaxHealth * 100 <= (tonumber(C.VoidHP) or 25) and DistTo(t) <= (tonumber(C.VoidRange) or 11) then
+					VoidKill(t)
+					task.wait(4)
+				end
+			end)
+		end
+		task.wait(0.4)
+	end
+end)
+
+task.spawn(function()
+	while true do
+		if C.AutoBurst then
+			pcall(function()
+				local i = MyInfo()
+				local fe = i and i:FindFirstChild("ForceEsc")
+				if fe and fe.Value == true then
+					DashRaw("Back")
+					task.wait(0.4)
+				end
+			end)
+		end
+		task.wait(0.15)
+	end
+end)
+
+task.spawn(function()
+	while true do
+		if C.AutoClash then
+			pcall(function()
+				local i = MyInfo()
+				if i and HasFlag(i, "DomainClash") then
+					local ds = SVC("DomainService")
+					if ds and ds.Activated then
+						local h = Hum()
+						local air = h and h.FloorMaterial == Enum.Material.Air
+						local mv = Vector3.zero
+						pcall(function()
+							local cm = require(LP.PlayerScripts.PlayerModule.ControlModule)
+							mv = cm:GetMoveVector()
+						end)
+						pcall(function()
+							ds.Activated:Fire(if air then "Down" else mv)
+						end)
+					end
+					task.wait(0.3)
+				end
+			end)
+		end
+		task.wait(0.2)
+	end
+end)
+
+task.spawn(function()
+	local lastCounter = 0
+	while true do
+		if C.AutoCounter then
+			pcall(function()
+				if Stunned() or MyAttacking() then
+					return
+				end
+				for _, ch in ipairs(FightChars()) do
+					local d = DistTo(ch)
+					local ci = ch:FindFirstChild("Info")
+					if d <= 18 and FacingMe(ch) and ci and HasFlag(ci, "InSkill") then
+						if os.clock() - lastCounter > 2.5 then
+							local centry = EntryByChoice(C.CounterPick)
+							if centry and (not C.StrictCounter or centry.Name:lower():find("counter")) then
+								lastCounter = os.clock()
+								FaceTarget(ch)
+								CastSkill(C.CounterPick)
+							end
+						end
+						break
+					end
+				end
+			end)
+		end
+		task.wait(0.1)
+	end
+end)
+
+	local function InBack(ch)
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+		local r = Root()
+		if not hrp or not r then
+			return false
+		end
+		local dir = r.Position - hrp.Position
+		local flat = Vector3.new(dir.X, 0, dir.Z)
+		if flat.Magnitude < 1 then
+			return false
+		end
+		return hrp.CFrame.LookVector:Dot(flat.Unit) < -0.4
+	end
+	local function M1Burst(n)
+		for i = 1, math.floor(n or 0) do
+			FireM1()
+			task.wait(0.18)
+		end
+	end
+	local lastBackstab = 0
+	local function BackstabNow(ch)
+		if os.clock() - lastBackstab < 2.5 then
+			return
+		end
+		lastBackstab = os.clock()
+		DashBehindTarget(ch)
+		task.wait(0.12)
+		M1Burst(tonumber(C.M1AfterDash) or 0)
+		CastSkill(C.SkillPick)
+	end
+task.spawn(function()
+	while true do
+		if C.AutoBreak then
+			pcall(function()
+				local t = CurrentTarget or PickTarget()
+				local ti = t and t:FindFirstChild("Info")
+				if t and DistTo(t) <= 14 and ti and HasFlag(ti, "Block") then
+					FaceTarget(t)
+					CastSkill(C.BreakPick)
+					task.wait(1.2)
+				end
+			end)
+		end
+		task.wait(0.25)
+	end
+end)
+task.spawn(function()
+	while true do
+		if C.AutoBackstab then
+			pcall(function()
+				if Stunned() then
+					return
+				end
+				for _, ch in ipairs(FightChars()) do
+					if DistTo(ch) <= 28 and InBack(ch) then
+						BackstabNow(ch)
+						break
+					end
+				end
+			end)
+		end
+		task.wait(0.3)
+	end
+end)
+task.spawn(function()
+	while true do
+		if C.AutoChase then
+			pcall(function()
+				if Stunned() or MyAttacking() then
+					return
+				end
+				local t = CurrentTarget or PickTarget()
+				if t and DistTo(t) > 28 then
+					local hrp = t:FindFirstChild("HumanoidRootPart")
+					if hrp then
+						local dir = FlatDirTo(hrp.Position)
+						if dir then
+							DashWorldDir(dir)
+							task.wait(0.5)
+						end
+					end
+				end
+			end)
+		end
+		task.wait(0.3)
+	end
+end)
+task.spawn(function()
+	local wasAttacking = false
+	local lastAuto = 0
+	while true do
+		if C.DashAfterSkill then
+			pcall(function()
+				local atk = MyAttacking()
+				if wasAttacking and not atk and not Stunned() and os.clock() - lastAuto > 1 then
+					lastAuto = os.clock()
+					local t = CurrentTarget or PickTarget()
+					if t and DistTo(t) <= 30 then
+						DashBehindTarget(t)
+						task.wait(0.1)
+						M1Burst(tonumber(C.M1AfterDash) or 0)
+					end
+				end
+				wasAttacking = atk
+			end)
+		end
+		task.wait(0.1)
+	end
+end)
+local fbSaved = nil
+local function SetFullBright(on)
+	if on then
+		fbSaved = { B = Lighting.Brightness, CT = Lighting.ClockTime, F = Lighting.FogEnd, GSh = Lighting.GlobalShadows }
+		Lighting.Brightness = 2
+		Lighting.ClockTime = 14
+		Lighting.FogEnd = 1e6
+		Lighting.GlobalShadows = false
+	elseif fbSaved then
+		Lighting.Brightness = fbSaved.B
+		Lighting.ClockTime = fbSaved.CT
+		Lighting.FogEnd = fbSaved.F
+		Lighting.GlobalShadows = fbSaved.GSh
+		fbSaved = nil
+	end
+end
+local fxConn = nil
+local FXClasses = { ParticleEmitter = true, Trail = true, Beam = true, Fire = true, Smoke = true, Sparkles = true }
+local PostFX = { BloomEffect = true, SunRaysEffect = true, ColorCorrectionEffect = true, BlurEffect = true }
+local function KillFX(root)
+	for _, d in ipairs(root:GetDescendants()) do
+		if FXClasses[d.ClassName] or PostFX[d.ClassName] then
+			pcall(function()
+				d.Enabled = false
+			end)
+		end
+	end
+end
+local function ApplySuperLag(on)
+	if on then
+		pcall(function()
+			settings().Rendering.QualityLevel = 1
+		end)
+		KillFX(WP)
+		KillFX(Lighting)
+		if fxConn then
+			fxConn:Disconnect()
+		end
+		fxConn = WP.DescendantAdded:Connect(function(d)
+			if FXClasses[d.ClassName] or PostFX[d.ClassName] then
+				task.defer(function()
+					pcall(function()
+						d.Enabled = false
+					end)
+				end)
+			end
+		end)
+	elseif fxConn then
+		fxConn:Disconnect()
+		fxConn = nil
+		pcall(function()
+			settings().Rendering.QualityLevel = 10
+		end)
+	end
+end
+
+local lastHop = 0
+local function HopServer(preferLow)
+	if os.clock() - lastHop < 8 then
+		return false
+	end
+	lastHop = os.clock()
+	local ok, res = pcall(function()
+		local url = "https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?limit=100"
+		return HttpService:JSONDecode(game:HttpGet(url))
+	end)
+	if not ok or type(res) ~= "table" or type(res.data) ~= "table" then
+		return false
+	end
+	local list = {}
+	for _, s in ipairs(res.data) do
+		if s.id and s.playing and s.maxPlayers and s.playing < s.maxPlayers and s.id ~= game.JobId then
+			table.insert(list, s)
+		end
+	end
+	if #list == 0 then
+		return false
+	end
+	table.sort(list, function(a, b)
+		return a.playing < b.playing
+	end)
+	local target = preferLow and list[1] or list[math.random(1, math.min(#list, 5))]
+	pcall(function()
+		TeleportService:TeleportToPlaceInstance(game.PlaceId, target.id, LP)
+	end)
+	return true
+end
+
+local EspGui = New("ScreenGui", { Name = "JJKSupportEsp", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 998 })
+pcall(function()
+	EspGui.Parent = (gethui and gethui()) or game:GetService("CoreGui")
+end)
+if not EspGui.Parent then
+	EspGui.Parent = PG
+end
+local chamsPool = {}
+local function EspSweep()
+	for _, d in ipairs(EspGui:GetChildren()) do
+		local live = false
+		pcall(function()
+			local a = d.Adornee
+			live = a and a.Parent and a:IsDescendantOf(WP)
+		end)
+		if not live then
+			d:Destroy()
+		end
+	end
+	pcall(function()
+		for k in pairs(chamsPool) do
+			if not k.Parent then
+				pcall(function()
+					chamsPool[k]:Destroy()
+				end)
+				chamsPool[k] = nil
+			end
+		end
+	end)
+end
+task.spawn(function()
+	while true do
+		pcall(function()
+			if C.ESPPlayer or C.ESPTarget then
+				for _, ch in ipairs(FightChars()) do
+					local plr = Players:GetPlayerFromCharacter(ch)
+					if (plr and C.ESPPlayer) or (C.ESPTarget and ch == CurrentTarget) then
+						local hrp = ch:FindFirstChild("HumanoidRootPart")
+						local h = ch:FindFirstChildOfClass("Humanoid")
+						if hrp and h then
+							local key = ch:GetDebugId()
+							local box = EspGui:FindFirstChild(key)
+							if not box then
+								box = New("BillboardGui", { Name = key, Size = UDim2.new(0, 110, 0, 30), StudsOffset = Vector3.new(0, 3.2, 0), AlwaysOnTop = true })
+								local t1 = New("TextLabel", { Size = UDim2.new(1, 0, 0.5, 0), BackgroundTransparency = 1, TextColor3 = Color3.fromRGB(255, 90, 90), TextSize = 11, Font = Enum.Font.GothamBold, TextStrokeTransparency = 0.4, Text = plr and plr.Name or ch.Name })
+								t1.Parent = box
+								local t2 = New("TextLabel", { Size = UDim2.new(1, 0, 0.5, 0), Position = UDim2.new(0, 0, 0.5, 0), BackgroundTransparency = 1, TextColor3 = Color3.fromRGB(255, 220, 120), TextSize = 9, Font = Enum.Font.Gotham, TextStrokeTransparency = 0.4 })
+								t2.Parent = box
+								box.Parent = EspGui
+							end
+							box.Adornee = hrp
+							box.Enabled = true
+							local lbl = box:FindFirstChildWhichIsA("TextLabel")
+							local lbl2 = box:GetChildren()[2]
+							if lbl2 and lbl2:IsA("TextLabel") then
+								lbl2.Text = string.format("%dm | %d/%d", math.floor(DistTo(ch)), math.floor(h.Health), math.floor(h.MaxHealth))
+							end
+							if ch == CurrentTarget and lbl then
+								lbl.Text = "[T] " .. lbl.Text:gsub("^%[T%] ", "")
+							end
+						end
+					end
+				end
+			end
+			EspSweep()
+			if C.Chams then
+				for _, ch in ipairs(FightChars()) do
+					if not chamsPool[ch] then
+						local hl = New("Highlight", { FillColor = Color3.fromRGB(255, 80, 80), FillTransparency = 0.65, OutlineColor = Color3.fromRGB(255, 60, 60), OutlineTransparency = 0 })
+						pcall(function()
+							hl.Parent = WP
+						end)
+						if not hl.Parent then
+							hl:Destroy()
+						else
+							hl.Adornee = ch
+							chamsPool[ch] = hl
+						end
+					end
+				end
+			else
+				for k, hl in pairs(chamsPool) do
+					pcall(function()
+						hl:Destroy()
+					end)
+					chamsPool[k] = nil
+				end
+			end
+		end)
+		task.wait(0.4)
+	end
+end)
+
+task.spawn(function()
+	while true do
+		if C.NoClip then
+			pcall(function()
+				local c = Char()
+				if c then
+					for _, p in ipairs(c:GetDescendants()) do
+						if p:IsA("BasePart") and p.CanCollide then
+							p.CanCollide = false
+						end
+					end
+				end
+			end)
+		end
+		task.wait(0.2)
+	end
+end)
+UIS.JumpRequest:Connect(function()
+	if C.InfJump then
+		local h = Hum()
+		if h then
+			pcall(function()
+				h:ChangeState(Enum.HumanoidStateType.Jumping)
+			end)
+		end
+	end
+end)
+task.spawn(function()
+	local ws0, jp0
+	while true do
+		pcall(function()
+			local h = Hum()
+			if h then
+				if not ws0 then
+					ws0 = (h.WalkSpeed > 0 and h.WalkSpeed) or 16
+				end
+				if not jp0 then
+					jp0 = (h.JumpPower > 0 and h.JumpPower) or 50
+				end
+				h.WalkSpeed = ((tonumber(C.WS) or 16) ~= 16) and C.WS or ws0
+				h.JumpPower = ((tonumber(C.JP) or 50) ~= 50) and C.JP or jp0
+			end
+		end)
+		task.wait(0.3)
+	end
+end)
+
+local win = nil
+local created, err = pcall(lib.MakeWindow, lib, { Title = "JJK Support Hub", SubTitle = "v2 Combat Assist" })
+if created then
+	win = err
+else
+	error("JJKSupportHub: MakeWindow failed: " .. tostring(err))
+end
+local tabs = {}
+local function make(key, title)
+	tabs[key] = win:MakeTab({ Title = title or key })
+	return tabs[key]
+end
+make("Combat")
+make("Defense")
+make("Void")
+make("Visual")
+make("Movement")
+make("Misc")
+make("Server")
+
+local function ToggleUI(tab, key, title, default, callback)
+	local d = C[key]
+	if d == nil then
+		d = default
+	end
+	return tab:AddToggle({ Title = title, Default = d, Callback = function(v)
+		C[key] = v
+		if callback then
+			pcall(callback, v)
+		end
+		SaveConfig()
+	end })
+end
+local function SliderUI(tab, key, title, min, max, default, callback)
+	local d = C[key]
+	if d == nil then
+		d = default
+	end
+	return tab:AddSlider({ Title = title, Min = min, Max = max, Default = d, Callback = function(v)
+		C[key] = v
+		if callback then
+			pcall(callback, v)
+		end
+		SaveConfig()
+	end })
+end
+local function DropdownUI(tab, key, title, options, default, callback)
+	local d = C[key]
+	if d == nil then
+		d = default
+	end
+	return tab:AddDropdown({ Title = title, Options = options, Default = d, Callback = function(v)
+		C[key] = v
+		if callback then
+			pcall(callback, v)
+		end
+		SaveConfig()
+	end })
+end
+
+local function SkillDD(tab, title, key)
+	task.spawn(function()
+		local t0 = os.clock()
+		while #MovesetEntries() == 0 and os.clock() - t0 < 10 do
+			task.wait(0.5)
+		end
+		local opts = SkillChoices()
+		local cur = C[key]
+		local def = (cur and cur ~= "" and cur) or "(none)"
+		local found = false
+		for _, o in ipairs(opts) do
+			if o == def then
+				found = true
+				break
+			end
+		end
+		if not found then
+			def = "(none)"
+		end
+		pcall(function()
+			tab:AddDropdown({ Title = title, Options = opts, Default = def, Callback = function(v)
+				C[key] = v
+				SaveConfig()
+			end })
+		end)
+	end)
+end
+local combat = tabs.Combat
+combat:AddSection("Aim")
+ToggleUI(combat, "AimAssist", "Aim Assist (Face Target On Attack)", nil, function(v)
+	if not v and C.RestoreLock then
+		task.spawn(function()
+			pcall(function()
+				local t = CurrentTarget or PickTarget()
+				if t then
+					SetGameLock(t)
+				end
+			end)
+		end)
+	end
+end)
+ToggleUI(combat, "AimOnAttackOnly", "Aim Only While Attacking")
+ToggleUI(combat, "CameraLock", "Camera Lock (Optional)")
+DropdownUI(combat, "PickMode", "Target Priority", { "Nearest", "Lowest HP", "Crosshair" }, "Nearest")
+SliderUI(combat, "AimFOV", "Target Radius", 30, 500, 120)
+DropdownUI(combat, "AimPart", "Aim Part (Camera Lock)", { "HumanoidRootPart", "Head", "UpperTorso", "Torso" }, "HumanoidRootPart")
+ToggleUI(combat, "VisCheck", "Only Visible Targets")
+ToggleUI(combat, "GameLockAim", "Aim Via Game Lock")
+ToggleUI(combat, "RestoreLock", "Re-Lock Target When Aim Off")
+local aimWL = combat:AddMultiDropdown({ Title = "Aim Whitelist", Options = {}, Default = {}, Callback = function(v)
+	if type(v) == "table" then
+		C.AimWhitelist = v
+		SaveConfig()
+	end
+end })
+task.spawn(function()
+	while true do
+		pcall(function()
+			local names = {}
+			for _, plr in ipairs(Players:GetPlayers()) do
+				if plr ~= LP then
+					table.insert(names, plr.Name)
+				end
+			end
+			table.sort(names)
+			if aimWL and aimWL.SetValue and type(C.AimWhitelist) == "table" then
+				aimWL:SetValue(C.AimWhitelist)
+			end
+		end)
+		task.wait(5)
+	end
+end)
+combat:AddSection("M1")
+ToggleUI(combat, "AutoM1", "Auto M1 (Front Only)")
+SliderUI(combat, "M1Range", "M1 Range", 5, 30, 13)
+SliderUI(combat, "M1Delay", "M1 Delay (x0.01s)", 12, 50, 24)
+ToggleUI(combat, "FrontOnly", "Only Hit Front Targets")
+combat:AddSection("Skill")
+ToggleUI(combat, "AutoSkill", "Auto Skill After M1 Combo")
+SkillDD(combat, "Skill", "SkillPick")
+SliderUI(combat, "M1PerCombo", "M1 Per Skill", 1, 8, 4)
+ToggleUI(combat, "AutoCounter", "Auto Counter (Only Counter Skills)")
+SkillDD(combat, "Counter Skill", "CounterPick")
+ToggleUI(combat, "StrictCounter", "Strict Counter (Name Check)")
+SkillDD(combat, "Block Breaker Skill", "BreakPick")
+ToggleUI(combat, "AutoBreak", "Auto Break Block")
+ToggleUI(combat, "CancelCast", "Skill Variant (Cancel Cast)")
+ToggleUI(combat, "DoubleTap", "Skill Double Tap")
+SliderUI(combat, "DoubleDelay", "Variant Delay (x0.01s)", 15, 100, 35)
+ToggleUI(combat, "AutoBackstab", "Auto Backstab (Enemy Turns Back)")
+ToggleUI(combat, "AutoChase", "Auto Chase Far Target")
+combat:AddButton({ Title = "Use Skill Now", Cooldown = 0.4, Callback = function()
+	task.spawn(function()
+		pcall(function()
+			CastSkill(C.SkillPick)
+		end)
+	end)
+end })
+combat:AddButton({ Title = "Use Ultimate Now", Cooldown = 1, Callback = function()
+	task.spawn(function()
+		pcall(FireUlt)
+	end)
+end })
+local TargetInfo = combat:AddParagraph("Target", "...")
+task.spawn(function()
+	while true do
+		pcall(function()
+			if C.ShowTarget and CurrentTarget and CurrentTarget.Parent then
+				local h = CurrentTarget:FindFirstChildOfClass("Humanoid")
+				local plr = Players:GetPlayerFromCharacter(CurrentTarget)
+				local mset = CurrentTarget:GetAttribute("Moveset")
+								TargetInfo:SetDescription(string.format("%s%s | %d/%d HP | %dm%s%s", plr and plr.Name or CurrentTarget.Name, mset and (" [" .. mset .. "]") or "", h and math.floor(h.Health) or 0, h and math.floor(h.MaxHealth) or 0, math.floor(DistTo(CurrentTarget)), Attacking(CurrentTarget) and " | SKILL" or "", CurrentTarget:FindFirstChild("Info") and HasFlag(CurrentTarget:FindFirstChild("Info"), "Block") and " | BLOCK" or ""))
+			else
+				TargetInfo:SetDescription("No target")
+			end
+		end)
+		task.wait(0.3)
+	end
+end)
+
+local def = tabs.Defense
+def:AddSection("Auto Block")
+ToggleUI(def, "AutoBlock", "Auto Block (Skill Sense)")
+ToggleUI(def, "BlockOnlySkill", "Block Only Vs Skill / M1")
+ToggleUI(def, "BlockFace", "Face Attacker Before Block")
+SliderUI(def, "BlockRange", "Block Range", 5, 40, 16)
+def:AddSection("Dodge")
+ToggleUI(def, "AutoDashBack", "Auto Dash To Target Back (Threat)")
+SliderUI(def, "DashThreatRange", "Threat Range", 5, 30, 12)
+def:AddSection("Dash")
+ToggleUI(def, "DashOnQ", "Aim Dash To Target Back On Q")
+ToggleUI(def, "DashInf", "Dash No Cooldown")
+SliderUI(def, "M1AfterDash", "M1 After Dash (0 = Off)", 0, 6, 0)
+ToggleUI(def, "DashAfterSkill", "Dash To Back After My Skill")
+def:AddButton({ Title = "Dash To Target Back Now", Cooldown = 0.5, Callback = function()
+	task.spawn(function()
+		pcall(function()
+			local t = CurrentTarget or PickTarget()
+			if t then
+				DashBehindTarget(t)
+			end
+		end)
+	end)
+end })
+def:AddSection("Stun")
+ToggleUI(def, "NoStun", "No Stun")
+def:AddSection("Auto Response")
+ToggleUI(def, "AutoBurst", "Auto Burst Escape (Grab)")
+ToggleUI(def, "AutoClash", "Auto Domain Clash")
+
+local void = tabs.Void
+void:AddSection("Void Kill")
+SkillDD(void, "Grab Skill", "VoidPick")
+SliderUI(void, "VoidRange", "Grab Range", 5, 25, 11)
+void:AddButton({ Title = "Void Kill Target Now", Cooldown = 3, Callback = function()
+	task.spawn(function()
+		pcall(function()
+			local t = CurrentTarget or PickTarget()
+			if t and DistTo(t) <= (tonumber(C.VoidRange) or 11) + 6 then
+				VoidKill(t)
+			end
+		end)
+	end)
+end })
+ToggleUI(void, "VoidAuto", "Auto Void Kill When Target Low HP")
+SliderUI(void, "VoidHP", "Void Kill HP %", 5, 60, 25)
+
+local vis = tabs.Visual
+vis:AddSection("ESP")
+ToggleUI(vis, "ESPPlayer", "Player ESP")
+ToggleUI(vis, "ESPTarget", "Target ESP")
+ToggleUI(vis, "Chams", "Enemy Chams")
+vis:AddSection("Effects")
+ToggleUI(vis, "FullBright", "Full Bright", false, function(v)
+	SetFullBright(v)
+end)
+ToggleUI(vis, "FPSBoost", "FPS Boost", false, function(v)
+	ApplySuperLag(v)
+end)
+
+local mv = tabs.Movement
+mv:AddSection("Character")
+SliderUI(mv, "WS", "Walk Speed", 16, 120, 16)
+SliderUI(mv, "JP", "Jump Power", 50, 200, 50)
+ToggleUI(mv, "InfJump", "Inf Jump")
+ToggleUI(mv, "NoClip", "No Clip")
+
+local misc = tabs.Misc
+misc:AddSection("System")
+ToggleUI(misc, "AntiAFK", "Anti AFK")
+ToggleUI(misc, "AutoSave", "Auto Save Config")
+misc:AddButton({ Title = "Save Config", Cooldown = 0.5, Callback = function()
+	SaveConfig()
+end })
+misc:AddButton({ Title = "Rejoin Server", Cooldown = 3, Callback = function()
+	pcall(function()
+		TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LP)
+	end)
+end })
+
+local srv = tabs.Server
+srv:AddSection("Server")
+srv:AddButton({ Title = "Hop Server", Cooldown = 3, Callback = function()
+	HopServer(false)
+end })
+srv:AddButton({ Title = "Hop To Lowest Player Server", Cooldown = 3, Callback = function()
+	HopServer(true)
+end })
+srv:AddButton({ Title = "Copy Job ID", Cooldown = 1, Callback = function()
+	pcall(function()
+		toclipboard(game.JobId)
+	end)
+end })
+srv:AddButton({ Title = "Copy Place ID", Cooldown = 1, Callback = function()
+	pcall(function()
+		toclipboard(tostring(game.PlaceId))
+	end)
+end })
+
+pcall(function()
+	if win.NewMinimizer then
+		local Min = win:NewMinimizer({ KeyCode = Enum.KeyCode.RightControl })
+		if Min.CreateMobileMinimizer then
+			Min:CreateMobileMinimizer({ Image = "rbxassetid://93449356170127" })
+		end
+	end
+end)
+
+LP.CharacterAdded:Connect(function()
+	blockHeld = false
+end)
+task.spawn(function()
+	task.wait(10)
+	SaveConfig()
+end)
