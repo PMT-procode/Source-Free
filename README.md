@@ -3,7 +3,11 @@
 </p>
 
 <p align="center">
-  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=16&duration=2500&pause=800&color=0D1117&center=true&vCenter=true&width=430&height=45&lines=Free+Roblox+script+sources;Full+source%2C+no+key+system;Learn+it.+Edit+it.+Build+on+it." alt="Free Roblox script sources. Full source, no key system." />
+  <img src="assets/ribbon.svg" alt="Free Roblox script sources - Full source code - No key system - Updated regularly" width="100%" />
+</p>
+
+<p align="center">
+  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=16&duration=2500&pause=800&color=0D1117&center=true&vCenter=true&width=480&height=45&lines=Take+the+source.+Learn+it.+Build+on+it.;No+keys.+No+paywalls.+No+gate.;New+sources+added+regularly." alt="Take the source. Learn it. Build on it." />
 </p>
 
 <p align="center">
@@ -19,6 +23,7 @@
   <a href="#about">About</a> &nbsp;·&nbsp;
   <a href="#layout">Layout</a> &nbsp;·&nbsp;
   <a href="#usage">Usage</a> &nbsp;·&nbsp;
+  <a href="#stats">Stats</a> &nbsp;·&nbsp;
   <a href="#disclaimer">Disclaimer</a>
 </p>
 
@@ -51,10 +56,21 @@ Paste a loadstring into your executor, or download any file and run it locally:
 loadstring(game:HttpGet("https://raw.githubusercontent.com/PMT-procode/Source-Free/main/<path-to-file>"))()
 ```
 
+## Stats
+
+<p align="center">
+  <img src="https://github-readme-stats.vercel.app/api?username=PMT-procode&show_icons=true&hide_border=true&theme=github_dark&bg_color=0D1117&title_color=8FA9BF&text_color=C9D1D9&icon_color=8FA9BF" alt="PMT-procode GitHub stats" height="165" />
+  <img src="https://streak-stats.demolab.com?user=PMT-procode&theme=github-dark&hide_border=true&background=0D1117&ring=8FA9BF&fire=8FA9BF&currStreakLabel=8FA9BF&sideLabels=8FA9BF" alt="PMT-procode streak" height="165" />
+</p>
+
+<p align="center">
+  <img src="https://github-readme-activity-graph.vercel.app/graph?username=PMT-procode&bg_color=0D1117&color=8FA9BF&line=8FA9BF&point=FFFFFF&area=true&area_color=8FA9BF&hide_border=true" alt="PMT-procode activity graph" width="100%" />
+</p>
+
 ## Disclaimer
 
 For educational purposes only. Using scripts may violate Roblox's Terms of Service and can result in moderation action on your account. Use at your own risk. Not affiliated with Roblox Corporation.
 
-<img src="assets/divider.svg" alt="" width="100%" />
+<img src="assets/wave.svg" alt="" width="100%" />
 
 <p align="center"><sub>Built by <a href="https://github.com/PMT-procode">PMT-procode</a> · Source-Free © 2026 · Free to use</sub></p>
