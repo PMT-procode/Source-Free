@@ -1992,15 +1992,7 @@ function relayout()
 		statGrid.Size = UDim2.new(1, -18, 1, -14)
 	end
 
-	local availH = math.max(statusBox.Size.Y.Offset - (state.wide and 32 or 14), 24)
-	local cols = 1
-	if availH < 5 * 22 then
-		cols = 2
-	end
-	local rows = math.ceil(5 / cols)
-	local cellH = math.clamp(math.floor(availH / rows) - 3, 12, 21)
-	statLayout.CellSize = UDim2.new(1 / cols, -3, 0, cellH)
-	statLayout.CellPadding = UDim2.new(0, 4, 0, 3)
+	layoutStats()
 
 	view.panelW = panel.Size.X.Offset
 	view.cx = math.floor(stage.Size.X.Offset * 0.5)
@@ -2350,7 +2342,7 @@ function SecAPI:Slider(cfg)
 	if mx > mn then
 		t = math.clamp((raw - mn) / (mx - mn), 0, 1)
 	end
-	return self:push({
+	local h = self:push({
 		kind = "slider",
 		name = cfg.name or "Slider",
 		value = t,
@@ -2360,6 +2352,34 @@ function SecAPI:Slider(cfg)
 		id = cfg.id or cfg.flag,
 		callback = cfg.callback,
 	})
+	local function key()
+		return h.desc.id or h.desc.name
+	end
+	local function toRaw(f)
+		return math.floor(mn + (mx - mn) * f + 0.5)
+	end
+	function h:Get()
+		local f = tonumber(getVal(h.tab, key(), h.desc.value)) or h.desc.value
+		return toRaw(f)
+	end
+	function h:Set(v)
+		local n = tonumber(v) or mn
+		local f = 0
+		if mx > mn then
+			f = math.clamp((n - mn) / (mx - mn), 0, 1)
+		end
+		h.desc.value = f
+		setVal(h.tab, key(), f)
+		local raw = toRaw(f)
+		if h.desc.callback then
+			h.desc.callback(raw, f)
+		end
+		if state.tab == h.tab then
+			buildList(h.tab)
+		end
+		return raw
+	end
+	return h
 end
 
 function SecAPI:Button(cfg)
@@ -2446,7 +2466,11 @@ function WinAPI:Tab(name, color)
 end
 
 function WinAPI:Select(name)
+	if not tabObject(name) then
+		return false
+	end
 	selectTab(name)
+	return true
 end
 
 function WinAPI:Minimize()
@@ -2499,6 +2523,18 @@ function WinAPI:GetSize()
 	return view.w, view.h
 end
 
+function WinAPI:GetZoom()
+	return state.zoom or 1
+end
+
+function WinAPI:GetTitle()
+	return barTitle.Text
+end
+
+function WinAPI:GetSubtitle()
+	return barSub.Text
+end
+
 function WinAPI:SetPosition(x, y)
 	local vp = workspace.CurrentCamera.ViewportSize
 	local hw = view.w * 0.5
@@ -2533,11 +2569,14 @@ function WinAPI:SetVisible(b)
 			win.Visible = true
 			mini.Visible = false
 		end
+		gui.Enabled = true
 	else
 		mini.Visible = false
 		win.Visible = false
 		state.min = false
+		gui.Enabled = false
 	end
+	return b and true or false
 end
 
 function WinAPI:IsMinimized()
@@ -2588,6 +2627,14 @@ function WinAPI:SetStatus(key, value)
 	setStat(key, value)
 end
 
+function WinAPI:GetStatuses()
+	local out = {}
+	for i, d in ipairs(statDefs) do
+		out[i] = { key = d.key, label = d.label, value = d.value }
+	end
+	return out
+end
+
 function WinAPI:GetStatus(key)
 	for _, d in ipairs(statDefs) do
 		if d.key == key then
@@ -2623,7 +2670,7 @@ function WinAPI:GetTabs()
 end
 
 function WinAPI:IsOpen()
-	return state.open
+	return state.open and gui.Enabled ~= false
 end
 
 function WinAPI:SetPanelVisible(b)
@@ -2716,7 +2763,11 @@ function Orbital.Destroy()
 end
 
 function Orbital.Tabs()
-	return TABS
+	local out = {}
+	for i, d in ipairs(TABS) do
+		out[i] = d.name
+	end
+	return out
 end
 
 Orbital.Version = "1.0"
@@ -2729,6 +2780,26 @@ Orbital.ClearTabs = function() windowObj:ClearTabs() end
 Orbital.AddStatus = function(k, l, v, c) windowObj:AddStatus(k, l, v, c) end
 Orbital.SetStatus = function(k, v) windowObj:SetStatus(k, v) end
 Orbital.IsMinimized = function() return windowObj:IsMinimized() end
+Orbital.GetStatuses = function() return windowObj:GetStatuses() end
+Orbital.GetStatus = function(k) return windowObj:GetStatus(k) end
+Orbital.RemoveStatus = function(k) return windowObj:RemoveStatus(k) end
+Orbital.GetTabs = function() return windowObj:GetTabs() end
+Orbital.GetTab = function(n) return windowObj:GetTab(n) end
+Orbital.Select = function(n) return windowObj:Select(n) end
+Orbital.ResetSize = function() return windowObj:ResetSize() end
+Orbital.GetZoom = function() return windowObj:GetZoom() end
+Orbital.GetPosition = function() return windowObj:GetPosition() end
+Orbital.Center = function() return windowObj:Center() end
+Orbital.Minimize = function() return windowObj:Minimize() end
+Orbital.Restore = function() return windowObj:Restore() end
+Orbital.Toggle = function() return windowObj:Toggle() end
+Orbital.SetVisible = function(b) return windowObj:SetVisible(b) end
+Orbital.IsOpen = function() return windowObj:IsOpen() end
+Orbital.SetPanelVisible = function(b) return windowObj:SetPanelVisible(b) end
+Orbital.SetTitle = function(t) return windowObj:SetTitle(t) end
+Orbital.SetSubtitle = function(t) return windowObj:SetSubtitle(t) end
+Orbital.GetTitle = function() return windowObj:GetTitle() end
+Orbital.Destroy = function() return windowObj:Destroy() end
 
 getgenv().Yeager = Orbital
 getgenv().Orbital = Orbital
@@ -2764,7 +2835,7 @@ local function loadDemo()
 	suppressBuild = false
 end
 
-if getgenv().OrbitalDemo ~= false then
+if getgenv().YeagerDemo == true then
 	loadDemo()
 end
 
