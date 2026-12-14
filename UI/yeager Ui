@@ -1,0 +1,2920 @@
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local TS = game:GetService("TweenService")
+local RS = game:GetService("RunService")
+local Stats = game:GetService("Stats")
+local TextService = game:GetService("TextService")
+local HttpService = game:GetService("HttpService")
+
+local lp = Players.LocalPlayer
+local hostGui = (gethui and gethui()) or game:GetService("CoreGui")
+
+pcall(function()
+	local old = hostGui:FindFirstChild("YeagerUI")
+	if old then old:Destroy() end
+	local legacy = hostGui:FindFirstChild("OrbitalUI")
+	if legacy then legacy:Destroy() end
+end)
+pcall(function()
+	local pg = lp:FindFirstChild("PlayerGui")
+	local old = pg and pg:FindFirstChild("YeagerUI")
+	if old then old:Destroy() end
+	local legacy = pg and pg:FindFirstChild("OrbitalUI")
+	if legacy then legacy:Destroy() end
+end)
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "YeagerUI"
+gui.IgnoreGuiInset = true
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 999
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+local okHost = pcall(function() gui.Parent = hostGui end)
+if not okHost then gui.Parent = lp:WaitForChild("PlayerGui") end
+
+local LEFT_RATIO = 0.25
+local SPLIT = 0.54
+local MIN_WIDE = 560
+local ICON_MIN = "rbxassetid://87245917237197"
+local CONFIG_FILE = "YeagerConfig.json"
+
+local function new(cls, props)
+	local o = Instance.new(cls)
+	for k, v in pairs(props) do
+		o[k] = v
+	end
+	return o
+end
+
+local function tween(o, t, props, style, dir)
+	local info = TweenInfo.new(t, style or Enum.EasingStyle.Quint, dir or Enum.EasingDirection.Out)
+	local tw = TS:Create(o, info, props)
+	tw:Play()
+	return tw
+end
+
+local function corner(o, r)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(r, 0)
+	c.Parent = o
+	return c
+end
+
+local function stroke(o, color, th, tr)
+	local s = Instance.new("UIStroke")
+	s.Color = color
+	s.Thickness = th or 1
+	s.Transparency = tr or 0
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = o
+	return s
+end
+
+local function grad(o, c1, c2, rot, tr1, tr2)
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, c1), ColorSequenceKeypoint.new(1, c2) })
+	g.Rotation = rot or 0
+	if tr1 then
+		g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, tr1), NumberSequenceKeypoint.new(1, tr2 or tr1) })
+	end
+	g.Parent = o
+	return g
+end
+
+local function chevron(parent, color, size)
+	local s = size or 10
+	local holder = new("Frame", {
+		Size = UDim2.fromOffset(s, math.floor(s * 0.8)),
+		BackgroundTransparency = 1,
+		Parent = parent,
+	})
+	new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.3, 0.45),
+		Size = UDim2.fromOffset(1, math.floor(s * 0.62)),
+		Rotation = -38,
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		Parent = holder,
+	})
+	new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.7, 0.45),
+		Size = UDim2.fromOffset(1, math.floor(s * 0.62)),
+		Rotation = 38,
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		Parent = holder,
+	})
+	return holder
+end
+
+local C = {
+	ink = Color3.fromRGB(240, 244, 255),
+	dim = Color3.fromRGB(150, 158, 188),
+	mute = Color3.fromRGB(104, 112, 142),
+	acc = Color3.fromRGB(167, 139, 250),
+	acc2 = Color3.fromRGB(103, 232, 249),
+	ok = Color3.fromRGB(134, 239, 172),
+	warn = Color3.fromRGB(253, 224, 71),
+	line = Color3.fromRGB(150, 128, 240),
+	win = Color3.fromRGB(11, 12, 22),
+	panel = Color3.fromRGB(16, 17, 30),
+	row = Color3.fromRGB(255, 255, 255),
+}
+
+local DEMO_TABS = {
+	{ name = "FARM", color = Color3.fromRGB(167, 139, 250), rad = 0.62, speed = 0.38, phase = 0.0 },
+	{ name = "COMBAT", color = Color3.fromRGB(255, 118, 117), rad = 0.80, speed = 0.26, phase = 1.35 },
+	{ name = "MOVE", color = Color3.fromRGB(103, 232, 249), rad = 0.68, speed = 0.33, phase = 2.60 },
+	{ name = "VISUAL", color = Color3.fromRGB(134, 239, 172), rad = 0.96, speed = 0.19, phase = 3.90 },
+	{ name = "MISC", color = Color3.fromRGB(253, 224, 71), rad = 0.88, speed = 0.23, phase = 5.20 },
+}
+
+local TABS = {}
+
+local DATA = {
+	FARM = {
+		{ section = "AUTOMATION", items = {
+			{ kind = "toggle", name = "Auto Farm", sub = "quest loop", on = true },
+			{ kind = "toggle", name = "Auto Chest", sub = "every 2.4s", on = true },
+			{ kind = "toggle", name = "Auto Buy Fruit", sub = "under 1M", on = false },
+		} },
+		{ section = "TARGET", items = {
+			{ kind = "dropdown", name = "Island", value = "Island 3", options = { "Island 1", "Island 2", "Island 3", "Island 4" } },
+			{ kind = "multi", name = "Farm spots", value = { "Chests", "Fruits" }, options = { "Chests", "Fruits", "Mobs", "Bosses" } },
+			{ kind = "slider", name = "Farm radius", value = 0.62, min = 10, max = 120, unit = " studs" },
+		} },
+		{ section = "SAFETY", items = {
+			{ kind = "toggle", name = "Anti AFK", sub = "camera idle", on = true },
+			{ kind = "toggle", name = "Anti Mob Steal", sub = "protect drops", on = false },
+		} },
+	},
+	COMBAT = {
+		{ section = "ATTACK", items = {
+			{ kind = "toggle", name = "Kill Aura", sub = "range 42", on = false },
+			{ kind = "toggle", name = "Fast Attack", sub = "no cooldown", on = true },
+			{ kind = "slider", name = "Attack speed", value = 0.35, min = 1, max = 100, unit = "" },
+		} },
+		{ section = "TARGETING", items = {
+			{ kind = "dropdown", name = "Priority", value = "Nearest", options = { "Nearest", "Lowest HP", "Highest HP", "Boss" } },
+			{ kind = "multi", name = "Attack types", value = { "Melee" }, options = { "Melee", "Sword", "Gun", "Fruit" } },
+			{ kind = "toggle", name = "Bring Mobs", sub = "to player", on = false },
+		} },
+	},
+	MOVE = {
+		{ section = "MOVEMENT", items = {
+			{ kind = "toggle", name = "No Clip", sub = "walk through walls", on = false },
+			{ kind = "toggle", name = "Infinite Geppo", sub = "air jump", on = false },
+			{ kind = "slider", name = "Walk speed", value = 0.32, min = 16, max = 200, unit = "" },
+		} },
+		{ section = "TRAVEL", items = {
+			{ kind = "dropdown", name = "Destination", value = "Island 1", options = { "Island 1", "Island 2", "Island 3", "Sea 2" } },
+			{ kind = "toggle", name = "Auto Hop Islands", sub = "every 60s", on = false },
+			{ kind = "button", name = "Server Hop", sub = "rejoin lowest ping" },
+		} },
+	},
+	VISUAL = {
+		{ section = "ESP", items = {
+			{ kind = "toggle", name = "Chest ESP", sub = "through walls", on = true },
+			{ kind = "toggle", name = "Fruit ESP", sub = "with name", on = false },
+			{ kind = "toggle", name = "Player ESP", sub = "distance", on = false },
+		} },
+		{ section = "STYLE", items = {
+			{ kind = "dropdown", name = "Outline", value = "Glow", options = { "Glow", "Box", "Arrow", "Chams" } },
+			{ kind = "multi", name = "Colors", value = { "Rare", "Legendary" }, options = { "Common", "Rare", "Legendary", "Mythical" } },
+			{ kind = "slider", name = "Max distance", value = 0.55, min = 100, max = 5000, unit = "" },
+		} },
+	},
+	MISC = {
+		{ section = "UTILITY", items = {
+			{ kind = "toggle", name = "Anti Scam", sub = "trade guard", on = true },
+			{ kind = "button", name = "Redeem All Codes" },
+			{ kind = "button", name = "Copy Discord Link" },
+		} },
+		{ section = "INTERFACE", items = {
+			{ kind = "dropdown", name = "Accent", value = "Violet", options = { "Violet", "Cyan", "Rose", "Mint" } },
+			{ kind = "toggle", name = "Orbit Spin", sub = "auto rotate", on = true },
+			{ kind = "toggle", name = "Glow Lines", sub = "extra light pass", on = true },
+		} },
+	},
+}
+
+local PALETTE = {
+	Color3.fromRGB(167, 139, 250),
+	Color3.fromRGB(255, 118, 117),
+	Color3.fromRGB(103, 232, 249),
+	Color3.fromRGB(134, 239, 172),
+	Color3.fromRGB(253, 224, 71),
+	Color3.fromRGB(244, 114, 182),
+	Color3.fromRGB(96, 165, 250),
+	Color3.fromRGB(251, 146, 60),
+	Color3.fromRGB(45, 212, 191),
+	Color3.fromRGB(196, 181, 253),
+}
+
+local config = {}
+
+local function loadConfig()
+	pcall(function()
+		if readfile and isfile and isfile(CONFIG_FILE) then
+			local ok, d = pcall(function()
+				return HttpService:JSONDecode(readfile(CONFIG_FILE))
+			end)
+			if ok and type(d) == "table" then
+				config = d
+			end
+		end
+	end)
+end
+
+local function saveConfig()
+	pcall(function()
+		if writefile then
+			writefile(CONFIG_FILE, HttpService:JSONEncode(config))
+		end
+	end)
+end
+
+local function getVal(scope, name, default)
+	local s = config[scope]
+	if type(s) == "table" and s[name] ~= nil then
+		return s[name]
+	end
+	return default
+end
+
+local function setVal(scope, name, value)
+	if type(config[scope]) ~= "table" then
+		config[scope] = {}
+	end
+	config[scope][name] = value
+	saveConfig()
+end
+
+loadConfig()
+
+local selectTab, applyOpen, minimizeUI, restoreUI, relayout, addTab, buildList
+
+local fpsTick = 0
+
+local state = {
+	tab = "FARM",
+	angle = 0,
+	vel = 0,
+	drag = false,
+	moveWin = false,
+	lastX = 0,
+	lastPos = nil,
+	moved = 0,
+	open = true,
+	min = false,
+	wide = true,
+	savedPos = nil,
+	dragMini = false,
+	miniMoved = 0,
+	zoom = 1,
+	customW = nil,
+	customH = nil,
+}
+
+local view = { w = 0, h = 0, cx = 0, cy = 0, maxR = 90, sun = 20, stageH = 150, statusH = 100, leftW = 160, barH = 36 }
+
+local screen = new("Frame", {
+	Name = "screen",
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	Parent = gui,
+})
+
+local glowA = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Size = UDim2.fromOffset(100, 100),
+	BackgroundColor3 = C.acc,
+	BackgroundTransparency = 0.93,
+	BorderSizePixel = 0,
+	ZIndex = 1,
+	Parent = screen,
+})
+corner(glowA, 0.05)
+
+local glowB = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Size = UDim2.fromOffset(100, 100),
+	BackgroundColor3 = Color3.fromRGB(109, 40, 217),
+	BackgroundTransparency = 0.955,
+	BorderSizePixel = 0,
+	ZIndex = 1,
+	Parent = screen,
+})
+corner(glowB, 0.05)
+
+local win = new("Frame", {
+	Name = "window",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	BackgroundColor3 = C.win,
+	BackgroundTransparency = 0.2,
+	BorderSizePixel = 0,
+	ClipsDescendants = true,
+	ZIndex = 5,
+	Parent = screen,
+})
+corner(win, 0.028)
+local winStroke = stroke(win, C.line, 1, 0.62)
+local winStrokeGrad = Instance.new("UIGradient")
+winStrokeGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, C.acc2),
+	ColorSequenceKeypoint.new(0.5, C.acc),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 118, 117)),
+})
+winStrokeGrad.Parent = winStroke
+grad(win, Color3.fromRGB(26, 20, 54), Color3.fromRGB(5, 6, 12), 112, 0.1, 0.38)
+local winScale = new("UIScale", { Scale = 1, Parent = win })
+
+local winInner = new("Frame", {
+	Size = UDim2.new(1, -2, 1, -2),
+	Position = UDim2.fromOffset(1, 1),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ZIndex = 6,
+	Parent = win,
+})
+corner(winInner, 0.026)
+stroke(winInner, Color3.fromRGB(255, 255, 255), 1, 0.93)
+
+local bar = new("Frame", {
+	Name = "bar",
+	Size = UDim2.new(1, 0, 0, 36),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	BackgroundTransparency = 0.965,
+	BorderSizePixel = 0,
+	ZIndex = 60,
+	Parent = win,
+})
+
+local barShine = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(-0.3, 0.5),
+	Size = UDim2.new(0.35, 0, 1, 0),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	BackgroundTransparency = 0,
+	BorderSizePixel = 0,
+	ZIndex = 62,
+	Parent = bar,
+})
+local barShineGrad = Instance.new("UIGradient")
+barShineGrad.Transparency = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 1),
+	NumberSequenceKeypoint.new(0.5, 0.82),
+	NumberSequenceKeypoint.new(1, 1),
+})
+barShineGrad.Rotation = 20
+barShineGrad.Parent = barShine
+
+local barDot = new("Frame", {
+	Size = UDim2.fromOffset(8, 8),
+	Position = UDim2.fromOffset(12, 14),
+	BackgroundColor3 = C.acc,
+	BorderSizePixel = 0,
+	ZIndex = 63,
+	Parent = bar,
+})
+corner(barDot, 0.5)
+stroke(barDot, Color3.fromRGB(255, 255, 255), 1, 0.55)
+
+local barTitle = new("TextLabel", {
+	Size = UDim2.fromOffset(64, 16),
+	Position = UDim2.fromOffset(26, 10),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamBold,
+	Text = "YEAGER",
+	TextColor3 = C.ink,
+	TextSize = 11,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	ZIndex = 63,
+	Parent = bar,
+})
+
+local barSub = new("TextLabel", {
+	Size = UDim2.fromOffset(140, 16),
+	Position = UDim2.fromOffset(68, 11),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.Gotham,
+	Text = "orbital system",
+	TextColor3 = C.mute,
+	TextSize = 9,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	ZIndex = 63,
+	Parent = bar,
+})
+
+local minBtn = new("TextButton", {
+	AnchorPoint = Vector2.new(1, 0.5),
+	Position = UDim2.new(1, -9, 0.5, 0),
+	Size = UDim2.fromOffset(26, 26),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	BackgroundTransparency = 1,
+	Text = "",
+	AutoButtonColor = false,
+	ZIndex = 63,
+	Parent = bar,
+})
+corner(minBtn, 0.5)
+
+local minIcon = new("ImageLabel", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(22, 22),
+	BackgroundTransparency = 1,
+	Image = ICON_MIN,
+	ImageColor3 = Color3.fromRGB(238, 242, 255),
+	ZIndex = 64,
+	Parent = minBtn,
+})
+
+local barGrab = new("Frame", {
+	Size = UDim2.new(1, -46, 1, 0),
+	BackgroundTransparency = 1,
+	ZIndex = 60,
+	Parent = bar,
+})
+
+local stage = new("Frame", {
+	Name = "stage",
+	BackgroundColor3 = Color3.fromRGB(6, 7, 16),
+	BackgroundTransparency = 0.42,
+	BorderSizePixel = 0,
+	ClipsDescendants = true,
+	ZIndex = 10,
+	Parent = win,
+})
+corner(stage, 0.022)
+stroke(stage, C.line, 1, 0.8)
+grad(stage, Color3.fromRGB(34, 22, 70), Color3.fromRGB(4, 5, 12), 128, 0.42, 0.3)
+local stageScale = new("UIScale", { Scale = 1, Parent = stage })
+
+local nebulaA = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.3, 0.32),
+	Size = UDim2.fromScale(0.9, 0.9),
+	BackgroundColor3 = Color3.fromRGB(120, 70, 240),
+	BackgroundTransparency = 0.86,
+	BorderSizePixel = 0,
+	ZIndex = 1,
+	Parent = stage,
+})
+corner(nebulaA, 0.5)
+grad(nebulaA, Color3.fromRGB(150, 90, 255), Color3.fromRGB(20, 10, 40), 40, 0.75, 1)
+
+local nebulaB = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.72, 0.68),
+	Size = UDim2.fromScale(0.85, 0.85),
+	BackgroundColor3 = Color3.fromRGB(40, 140, 200),
+	BackgroundTransparency = 0.9,
+	BorderSizePixel = 0,
+	ZIndex = 1,
+	Parent = stage,
+})
+corner(nebulaB, 0.5)
+grad(nebulaB, Color3.fromRGB(80, 200, 240), Color3.fromRGB(10, 20, 40), 220, 0.8, 1)
+
+local stageTag = new("TextLabel", {
+	Size = UDim2.fromOffset(60, 12),
+	Position = UDim2.fromOffset(8, 6),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamBold,
+	Text = "SYSTEM",
+	TextColor3 = Color3.fromRGB(130, 138, 175),
+	TextSize = 7,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	ZIndex = 30,
+	Parent = stage,
+})
+
+local starLayer = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 2, Parent = stage })
+local constLayer = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3, Parent = stage })
+local orbitLayer = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 4, Parent = stage })
+local beamLayer = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 6, Parent = stage })
+local sunLayer = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 7, Parent = stage })
+local planetLayer = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 8, Parent = stage })
+
+local sun = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	BackgroundColor3 = Color3.fromRGB(180, 140, 255),
+	BorderSizePixel = 0,
+	ZIndex = 15,
+	Parent = sunLayer,
+})
+corner(sun, 0.5)
+grad(sun, Color3.fromRGB(245, 238, 255), Color3.fromRGB(92, 36, 205), 135)
+
+local sunCore = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromScale(0.42, 0.42),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	BackgroundTransparency = 0.5,
+	BorderSizePixel = 0,
+	ZIndex = 16,
+	Parent = sun,
+})
+corner(sunCore, 0.5)
+grad(sunCore, Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 255, 255), 90, 0.2, 1)
+
+local sunHalo = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	BackgroundColor3 = C.acc,
+	BackgroundTransparency = 0.88,
+	BorderSizePixel = 0,
+	ZIndex = 14,
+	Parent = sunLayer,
+})
+corner(sunHalo, 0.5)
+
+local sunHalo2 = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	BackgroundColor3 = Color3.fromRGB(88, 42, 190),
+	BackgroundTransparency = 0.94,
+	BorderSizePixel = 0,
+	ZIndex = 13,
+	Parent = sunLayer,
+})
+corner(sunHalo2, 0.5)
+
+local rings = {}
+for i = 1, 3 do
+	local r = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ZIndex = 4,
+		Parent = orbitLayer,
+	})
+	corner(r, 0.5)
+	stroke(r, C.line, 1, 0.72 + i * 0.06)
+	rings[i] = r
+end
+
+local ticks = {}
+for i = 1, 3 do
+	local set = {}
+	for j = 1, 8 do
+		local t = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Size = UDim2.fromOffset(2, 2),
+			BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+			BackgroundTransparency = 0.68,
+			BorderSizePixel = 0,
+			ZIndex = 4,
+			Parent = orbitLayer,
+		})
+		corner(t, 0.5)
+		set[j] = t
+	end
+	ticks[i] = set
+end
+
+local beam = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	BackgroundColor3 = C.acc,
+	BackgroundTransparency = 0.45,
+	BorderSizePixel = 0,
+	Size = UDim2.fromOffset(1, 1),
+	ZIndex = 6,
+	Parent = beamLayer,
+})
+grad(beam, C.acc, C.acc, 0, 0.3, 1)
+
+local beamGhost = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	BackgroundColor3 = C.acc,
+	BackgroundTransparency = 0.9,
+	BorderSizePixel = 0,
+	Size = UDim2.fromOffset(1, 1),
+	ZIndex = 6,
+	Parent = beamLayer,
+})
+
+local planets = {}
+
+local function makePlanet(def, idx)
+	local frame = new("Frame", {
+		Name = def.name,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		BorderSizePixel = 0,
+		BackgroundColor3 = def.color,
+		ZIndex = 20,
+		Parent = planetLayer,
+	})
+	corner(frame, 0.5)
+	grad(frame, def.color, Color3.fromRGB(14, 12, 30), 130, 0.0, 0.5)
+
+	local glowRing = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1.7, 1.7),
+		BackgroundColor3 = def.color,
+		BackgroundTransparency = 0.94,
+		BorderSizePixel = 0,
+		ZIndex = 18,
+		Parent = frame,
+	})
+	corner(glowRing, 0.5)
+
+	local sheen = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.32, 0.3),
+		Size = UDim2.fromScale(0.42, 0.42),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency = 0.5,
+		BorderSizePixel = 0,
+		ZIndex = 22,
+		Parent = frame,
+	})
+	corner(sheen, 0.5)
+
+	local sel = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1.6, 1.6),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Visible = false,
+		ZIndex = 23,
+		Parent = frame,
+	})
+	corner(sel, 0.5)
+	stroke(sel, def.color, 1, 0.1)
+
+	local label = new("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 1, 6),
+		Size = UDim2.fromOffset(88, 11),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		Text = def.name,
+		TextColor3 = def.color,
+		TextSize = 8,
+		TextTransparency = 1,
+		ZIndex = 24,
+		Parent = frame,
+	})
+
+	local hit = new("TextButton", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1.75, 1.75),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+		ZIndex = 25,
+		Parent = frame,
+	})
+
+	local trail = {}
+	for k = 1, 3 do
+		local d = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Size = UDim2.fromOffset(3, 3),
+			BackgroundColor3 = def.color,
+			BackgroundTransparency = 0.35 + k * 0.18,
+			BorderSizePixel = 0,
+			ZIndex = 16,
+			Parent = planetLayer,
+		})
+		corner(d, 0.5)
+		trail[k] = d
+	end
+
+	local av = Instance.new("NumberValue")
+	av.Value = 1
+	av.Parent = gui
+
+	local p = {
+		def = def,
+		frame = frame,
+		ring = sel,
+		glowRing = glowRing,
+		label = label,
+		hit = hit,
+		trail = trail,
+		av = av,
+		off = Vector2.new(math.cos(idx * 2.4) * 900, math.sin(idx * 2.4) * 620),
+		pos = Vector2.new(0, 0),
+	}
+
+	local function press()
+		if state.moved < 14 then
+			selectTab(def.name)
+		end
+	end
+	hit.MouseButton1Click:Connect(press)
+	hit.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch then
+			press()
+		end
+	end)
+	hit.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			state.vel = 0
+		end
+	end)
+
+	planets[#planets + 1] = p
+	return p
+end
+
+for i, def in ipairs(TABS) do
+	makePlanet(def, i)
+end
+
+local starSeed = {}
+for i = 1, 54 do
+	starSeed[i] = { math.random(), math.random(), (math.random() < 0.2) and 2 or 1, math.random() * 0.5 }
+end
+
+for i, s in ipairs(starSeed) do
+	local st = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(s[3], s[3]),
+		Position = UDim2.fromScale(s[1], s[2]),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency = 0.4 + s[4] * 0.5,
+		BorderSizePixel = 0,
+		ZIndex = 2,
+		Parent = starLayer,
+	})
+	corner(st, 0.5)
+	task.spawn(function()
+		while st.Parent do
+			tween(st, 1.2 + math.random() * 1.5, { BackgroundTransparency = 0.16 + math.random() * 0.3 })
+			task.wait(1 + math.random() * 1.4)
+			if not st.Parent then break end
+			tween(st, 1.2 + math.random() * 1.5, { BackgroundTransparency = 0.62 + math.random() * 0.25 })
+			task.wait(0.7 + math.random() * 1.2)
+		end
+	end)
+end
+
+local constLines = {}
+local constPairs = {}
+for i = 1, 14 do
+	local a = math.random(#starSeed)
+	local b = math.random(#starSeed)
+	for k = 1, 20 do
+		if a ~= b and math.abs(starSeed[a][1] - starSeed[b][1]) < 0.34 and math.abs(starSeed[a][2] - starSeed[b][2]) < 0.34 then
+			break
+		end
+		a = math.random(#starSeed)
+		b = math.random(#starSeed)
+	end
+	constPairs[i] = { a, b }
+	local ln = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		BackgroundColor3 = C.acc,
+		BackgroundTransparency = 0.86,
+		BorderSizePixel = 0,
+		Size = UDim2.fromOffset(1, 1),
+		ZIndex = 3,
+		Parent = constLayer,
+	})
+	constLines[i] = ln
+end
+
+local statusBox = new("Frame", {
+	Name = "status",
+	BackgroundColor3 = C.panel,
+	BackgroundTransparency = 0.14,
+	BorderSizePixel = 0,
+	ClipsDescendants = true,
+	ZIndex = 12,
+	Parent = win,
+})
+corner(statusBox, 0.028)
+stroke(statusBox, C.line, 1, 0.82)
+grad(statusBox, Color3.fromRGB(26, 24, 50), Color3.fromRGB(8, 9, 17), 100, 0.12, 0.38)
+local statusScale = new("UIScale", { Scale = 1, Parent = statusBox })
+
+local statusTag = new("TextLabel", {
+	Size = UDim2.fromOffset(80, 12),
+	Position = UDim2.fromOffset(9, 7),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamBold,
+	Text = "STATUS",
+	TextColor3 = Color3.fromRGB(130, 138, 175),
+	TextSize = 7,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	ZIndex = 13,
+	Parent = statusBox,
+})
+
+local statusLive = new("Frame", {
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -9, 0, 9),
+	Size = UDim2.fromOffset(6, 6),
+	BackgroundColor3 = C.ok,
+	BorderSizePixel = 0,
+	ZIndex = 13,
+	Parent = statusBox,
+})
+corner(statusLive, 0.5)
+
+local statusRule = new("Frame", {
+	Position = UDim2.fromOffset(9, 21),
+	Size = UDim2.new(1, -18, 0, 1),
+	BackgroundColor3 = C.line,
+	BackgroundTransparency = 0.82,
+	BorderSizePixel = 0,
+	ZIndex = 13,
+	Parent = statusBox,
+})
+grad(statusRule, C.line, Color3.fromRGB(0, 0, 0), 0, 0.1, 1)
+
+local statGrid = new("Frame", {
+	Position = UDim2.fromOffset(9, 26),
+	Size = UDim2.new(1, -18, 1, -32),
+	BackgroundTransparency = 1,
+	ZIndex = 13,
+	Parent = statusBox,
+})
+local statLayout = new("UIGridLayout", {
+	CellSize = UDim2.new(1, 0, 0, 19),
+	CellPadding = UDim2.new(0, 4, 0, 3),
+	SortOrder = Enum.SortOrder.LayoutOrder,
+	Parent = statGrid,
+})
+
+local statDefs = {}
+local statsAuto = false
+
+local statLabels = {}
+local statFrames = {}
+
+local function layoutStats()
+	local total = math.max(#statDefs, 1)
+	local availH = math.max(statusBox.Size.Y.Offset - (state.wide and 32 or 14), 24)
+	local cols = 1
+	if availH < total * 22 then
+		cols = 2
+	end
+	if availH < (total / 2) * 20 then
+		cols = 3
+	end
+	local rows = math.ceil(total / cols)
+	local cellH = math.clamp(math.floor(availH / rows) - 3, 11, 21)
+	statLayout.CellSize = UDim2.new(1 / cols, -3, 0, cellH)
+	statLayout.CellPadding = UDim2.new(0, 4, 0, 3)
+end
+
+local function buildStats()
+	for _, f in ipairs(statFrames) do
+		f:Destroy()
+	end
+	statFrames = {}
+	statLabels = {}
+	for i, d in ipairs(statDefs) do
+		local f = new("Frame", {
+			LayoutOrder = i,
+			BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+			BackgroundTransparency = 0.955,
+			BorderSizePixel = 0,
+			ZIndex = 14,
+			Parent = statGrid,
+		})
+		corner(f, 0.2)
+		new("TextLabel", {
+			Size = UDim2.new(0.52, -4, 1, 0),
+			Position = UDim2.fromOffset(6, 0),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBold,
+			Text = d.label,
+			TextColor3 = C.mute,
+			TextSize = 7,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 15,
+			Parent = f,
+		})
+		local v = new("TextLabel", {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -6, 0, 0),
+			Size = UDim2.new(0.48, -4, 1, 0),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBold,
+			Text = tostring(d.value),
+			TextColor3 = d.color or C.ink,
+			TextSize = 8,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 15,
+			Parent = f,
+		})
+		statLabels[d.key] = v
+		statFrames[i] = f
+	end
+	layoutStats()
+end
+
+local function setStat(key, value)
+	local l = statLabels[key]
+	if l then
+		l.Text = tostring(value)
+	end
+	for _, d in ipairs(statDefs) do
+		if d.key == key then
+			d.value = value
+		end
+	end
+end
+
+buildStats()
+
+local panel = new("Frame", {
+	Name = "panel",
+	BackgroundColor3 = C.panel,
+	BackgroundTransparency = 0.1,
+	BorderSizePixel = 0,
+	ClipsDescendants = true,
+	ZIndex = 20,
+	Parent = win,
+})
+corner(panel, 0.028)
+stroke(panel, C.line, 1, 0.8)
+grad(panel, Color3.fromRGB(24, 24, 42), Color3.fromRGB(9, 10, 18), 90, 0.08, 0.28)
+local panelScale = new("UIScale", { Scale = 1, Parent = panel })
+
+local tabScroll = new("ScrollingFrame", {
+	Size = UDim2.new(1, -12, 0, 30),
+	Position = UDim2.fromOffset(6, 6),
+	BackgroundColor3 = Color3.fromRGB(8, 9, 16),
+	BackgroundTransparency = 0.55,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 0,
+	ScrollBarImageColor3 = C.acc,
+	ScrollBarImageTransparency = 1,
+	CanvasSize = UDim2.new(0, 0, 0, 0),
+	AutomaticCanvasSize = Enum.AutomaticSize.X,
+	ScrollingDirection = Enum.ScrollingDirection.X,
+	ZIndex = 21,
+	Parent = panel,
+})
+corner(tabScroll, 0.3)
+new("UIListLayout", {
+	FillDirection = Enum.FillDirection.Horizontal,
+	VerticalAlignment = Enum.VerticalAlignment.Center,
+	Padding = UDim.new(0, 4),
+	Parent = tabScroll,
+})
+new("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), Parent = tabScroll })
+
+local tabButtons = {}
+
+local function makeTabButton(def)
+	local b = new("TextButton", {
+		Size = UDim2.fromOffset(0, 20),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = def.color,
+		BackgroundTransparency = 1,
+		Text = def.name,
+		Font = Enum.Font.GothamBold,
+		TextSize = 9,
+		TextColor3 = Color3.fromRGB(176, 184, 212),
+		AutoButtonColor = false,
+		ZIndex = 22,
+		Parent = tabScroll,
+	})
+	corner(b, 0.3)
+	new("UIPadding", { PaddingLeft = UDim.new(0, 9), PaddingRight = UDim.new(0, 9), Parent = b })
+	tabButtons[def.name] = b
+	b.MouseButton1Click:Connect(function() selectTab(def.name) end)
+	b.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch and state.moved < 14 then
+			selectTab(def.name)
+		end
+	end)
+	return b
+end
+
+for _, def in ipairs(TABS) do
+	makeTabButton(def)
+end
+
+local tabModel = {}
+for _, def in ipairs(TABS) do
+	tabModel[def.name] = { name = def.name, color = def.color, sections = {} }
+end
+
+local suppressBuild = false
+local buildQueued = false
+
+local function queueBuild(name)
+	if suppressBuild or state.tab ~= name or buildQueued then
+		return
+	end
+	buildQueued = true
+	task.defer(function()
+		buildQueued = false
+		if state.tab == name then
+			buildList(name)
+		end
+	end)
+end
+
+local scroll = new("ScrollingFrame", {
+	Size = UDim2.new(1, -12, 1, -44),
+	Position = UDim2.fromOffset(6, 40),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 0,
+	ScrollBarImageColor3 = C.acc,
+	ScrollBarImageTransparency = 1,
+	CanvasSize = UDim2.new(0, 0, 0, 0),
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	ScrollingDirection = Enum.ScrollingDirection.Y,
+	ZIndex = 21,
+	Parent = panel,
+})
+
+local list = new("Frame", {
+	Size = UDim2.new(1, 0, 0, 0),
+	BackgroundTransparency = 1,
+	AutomaticSize = Enum.AutomaticSize.Y,
+	ZIndex = 21,
+	Parent = scroll,
+})
+new("UIListLayout", { Padding = UDim.new(0, 5), Parent = list })
+
+local mini = new("TextButton", {
+	Name = "mini",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Size = UDim2.fromOffset(46, 46),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	BackgroundTransparency = 1,
+	Text = "",
+	AutoButtonColor = false,
+	Visible = false,
+	ZIndex = 50,
+	Parent = screen,
+})
+
+local miniIcon = new("ImageLabel", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	Image = ICON_MIN,
+	ImageColor3 = Color3.fromRGB(255, 255, 255),
+	ImageTransparency = 1,
+	ZIndex = 51,
+	Parent = mini,
+})
+
+local function clearList()
+	for _, c in ipairs(list:GetChildren()) do
+		if c:IsA("GuiObject") then c:Destroy() end
+	end
+end
+
+local function makeSwitch(on, onChange)
+	local sw = new("Frame", {
+		Size = UDim2.fromOffset(32, 18),
+		BackgroundColor3 = Color3.fromRGB(40, 44, 62),
+		BorderSizePixel = 0,
+		ZIndex = 24,
+	})
+	corner(sw, 0.5)
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.acc2), ColorSequenceKeypoint.new(1, C.acc) })
+	g.Parent = sw
+	local knob = new("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 2, 0.5, 0),
+		Size = UDim2.fromOffset(14, 14),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BorderSizePixel = 0,
+		ZIndex = 25,
+		Parent = sw,
+	})
+	corner(knob, 0.5)
+	local onState = on and true or false
+	local function apply(animate)
+		local tx = onState and 16 or 2
+		local bg = onState and Color3.fromRGB(64, 56, 122) or Color3.fromRGB(40, 44, 62)
+		local tr = onState and 0 or 1
+		g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, tr), NumberSequenceKeypoint.new(1, tr) })
+		if animate then
+			tween(knob, 0.15, { Position = UDim2.new(0, tx, 0.5, 0) })
+			tween(sw, 0.15, { BackgroundColor3 = bg })
+		else
+			knob.Position = UDim2.new(0, tx, 0.5, 0)
+			sw.BackgroundColor3 = bg
+		end
+	end
+	apply(false)
+	sw.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			onState = not onState
+			apply(true)
+			if onChange then onChange(onState) end
+		end
+	end)
+	return sw
+end
+
+local function textW(text, size, font)
+	local ok, v = pcall(function()
+		return TextService:GetTextSize(tostring(text), size, font, Vector2.new(10000, 10000))
+	end)
+	if ok and v then
+		return math.floor(v.X)
+	end
+	return math.floor(#tostring(text) * size * 0.58)
+end
+
+local function lineCount(text, size, font, avail)
+	if avail <= 20 then
+		return 1
+	end
+	return math.max(1, math.ceil(textW(text, size, font) / avail))
+end
+
+local function sectionHeader(text)
+	local f = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 18),
+		BackgroundTransparency = 1,
+		ZIndex = 21,
+	})
+	local d = new("Frame", {
+		Size = UDim2.fromOffset(4, 4),
+		Position = UDim2.fromOffset(0, 7),
+		BackgroundColor3 = C.acc,
+		BorderSizePixel = 0,
+		ZIndex = 21,
+		Parent = f,
+	})
+	corner(d, 0.5)
+	new("TextLabel", {
+		Size = UDim2.new(1, -10, 0, 18),
+		Position = UDim2.fromOffset(10, 0),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		Text = text,
+		TextColor3 = Color3.fromRGB(140, 148, 182),
+		TextSize = 8,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		ZIndex = 21,
+		Parent = f,
+	})
+	return f
+end
+
+local function rowBase(h)
+	local r = new("Frame", {
+		Size = UDim2.new(1, 0, 0, h),
+		BackgroundColor3 = C.row,
+		BackgroundTransparency = 0.905,
+		BorderSizePixel = 0,
+		ZIndex = 22,
+	})
+	corner(r, 0.16)
+	stroke(r, Color3.fromRGB(255, 255, 255), 1, 0.945)
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 130, 190)),
+	})
+	g.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.93),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	g.Rotation = 8
+	g.Parent = r
+	r.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement then
+			tween(r, 0.12, { BackgroundTransparency = 0.86 })
+		end
+	end)
+	r.MouseLeave:Connect(function()
+		tween(r, 0.18, { BackgroundTransparency = 0.905 })
+	end)
+	return r
+end
+
+local function toggleRow(item, scope)
+	local rowW = math.max(view.panelW - 12, 120)
+	local avail = math.max(rowW - 66, 60)
+	local nl = lineCount(item.name, 10, Enum.Font.GothamSemibold, avail)
+	local sl = item.sub and lineCount(item.sub, 8, Enum.Font.Gotham, avail) or 0
+	local h = math.max(40, 8 + nl * 13 + (sl > 0 and (2 + sl * 11) or 0) + 8)
+	local r = rowBase(h)
+	local accent = new("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 0, 0.5, 0),
+		Size = UDim2.fromOffset(2, math.min(18, h - 16)),
+		BackgroundColor3 = C.acc,
+		BorderSizePixel = 0,
+		ZIndex = 24,
+		Parent = r,
+	})
+	corner(accent, 0.5)
+	new("TextLabel", {
+		Size = UDim2.fromOffset(avail, nl * 13),
+		Position = UDim2.fromOffset(10, 8),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamSemibold,
+		Text = item.name,
+		TextColor3 = C.ink,
+		TextSize = 10,
+		TextWrapped = nl > 1,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		ZIndex = 23,
+		Parent = r,
+	})
+	if item.sub then
+		new("TextLabel", {
+			Size = UDim2.fromOffset(avail, sl * 11),
+			Position = UDim2.fromOffset(10, 8 + nl * 13 + 2),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.Gotham,
+			Text = item.sub,
+			TextColor3 = C.dim,
+			TextSize = 8,
+			TextWrapped = sl > 1,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			ZIndex = 23,
+			Parent = r,
+		})
+	end
+	local key = item.id or item.name
+	local start = getVal(scope, key, item.on ~= nil and item.on or item.value == true)
+	local sw = makeSwitch(start, function(v)
+		setVal(scope, key, v)
+		if item.callback then item.callback(v) end
+		accent.BackgroundTransparency = v and 0 or 0.75
+	end)
+	accent.BackgroundTransparency = start and 0 or 0.75
+	sw.AnchorPoint = Vector2.new(1, 0.5)
+	sw.Position = UDim2.new(1, -9, 0.5, 0)
+	sw.Parent = r
+	return r
+end
+
+local function dropdownRow(item, scope)
+	local rowW = math.max(view.panelW - 12, 120)
+	local key = item.id or item.name
+	local current = getVal(scope, key, item.value)
+	local vw = math.min(textW(tostring(current), 9, Enum.Font.Gotham) + 6, math.floor(rowW * 0.42))
+	local avail = math.max(rowW - vw - 34, 50)
+	local r = rowBase(40)
+	local wrap = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 40),
+		BackgroundTransparency = 1,
+		ZIndex = 22,
+	})
+	r.Parent = wrap
+	new("TextLabel", {
+		Size = UDim2.fromOffset(avail, 40),
+		Position = UDim2.fromOffset(10, 0),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamSemibold,
+		Text = item.name,
+		TextColor3 = C.ink,
+		TextSize = 10,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 23,
+		Parent = r,
+	})
+	local val = new("TextLabel", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -22, 0.5, 0),
+		Size = UDim2.fromOffset(vw, 13),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.Gotham,
+		Text = tostring(current),
+		TextColor3 = C.acc,
+		TextSize = 9,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		ZIndex = 23,
+		Parent = r,
+	})
+	local arrow = chevron(r, C.acc, 8)
+	arrow.AnchorPoint = Vector2.new(1, 0.5)
+	arrow.Position = UDim2.new(1, -9, 0.5, 0)
+
+	local menu = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 0),
+		Position = UDim2.fromOffset(0, 42),
+		BackgroundColor3 = Color3.fromRGB(13, 15, 28),
+		BackgroundTransparency = 0.02,
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+		ZIndex = 26,
+		Parent = wrap,
+	})
+	corner(menu, 0.14)
+	stroke(menu, C.line, 1, 0.65)
+	local menuList = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 0),
+		BackgroundTransparency = 1,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		ZIndex = 26,
+		Parent = menu,
+	})
+	new("UIListLayout", { Parent = menuList })
+
+	local open = false
+	local opts = {}
+	for _, opt in ipairs(item.options) do
+		local b = new("TextButton", {
+			Size = UDim2.new(1, 0, 0, 24),
+			BackgroundColor3 = C.acc,
+			BackgroundTransparency = opt == current and 0.86 or 1,
+			Text = opt,
+			Font = Enum.Font.Gotham,
+			TextSize = 9,
+			TextColor3 = opt == current and C.ink or Color3.fromRGB(198, 204, 232),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			AutoButtonColor = false,
+			ZIndex = 27,
+			Parent = menuList,
+		})
+		new("UIPadding", { PaddingLeft = UDim.new(0, 10), Parent = b })
+		opts[#opts + 1] = b
+		b.MouseButton1Click:Connect(function()
+			current = opt
+			val.Text = opt
+			val.Size = UDim2.fromOffset(math.min(textW(opt, 9, Enum.Font.Gotham) + 6, math.floor(rowW * 0.42)), 13)
+			for _, o in ipairs(opts) do
+				o.BackgroundTransparency = 1
+				o.TextColor3 = Color3.fromRGB(198, 204, 232)
+			end
+			b.BackgroundTransparency = 0.86
+			b.TextColor3 = C.ink
+			open = false
+			setVal(scope, key, opt)
+			if item.callback then item.callback(opt) end
+			tween(arrow, 0.17, { Rotation = 0 })
+			tween(menu, 0.19, { Size = UDim2.new(1, 0, 0, 0) })
+			tween(wrap, 0.19, { Size = UDim2.new(1, 0, 0, 40) })
+		end)
+	end
+	r.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			open = not open
+			local h = open and (24 * #item.options + 4) or 0
+			tween(arrow, 0.19, { Rotation = open and 180 or 0 })
+			tween(menu, 0.19, { Size = UDim2.new(1, 0, 0, h) })
+			tween(wrap, 0.19, { Size = UDim2.new(1, 0, 0, 40 + h) })
+		end
+	end)
+	return wrap
+end
+
+local function multiRow(item, scope)
+	local rowW = math.max(view.panelW - 12, 120)
+	local avail = math.max(rowW - 150, 50)
+	local r = rowBase(40)
+	local wrap = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 40),
+		BackgroundTransparency = 1,
+		ZIndex = 22,
+	})
+	r.Parent = wrap
+	new("TextLabel", {
+		Size = UDim2.fromOffset(avail, 40),
+		Position = UDim2.fromOffset(10, 0),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamSemibold,
+		Text = item.name,
+		TextColor3 = C.ink,
+		TextSize = 10,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 23,
+		Parent = r,
+	})
+
+	local picked = {}
+	local key = item.id or item.name
+	local saved = getVal(scope, key, item.value)
+	if type(saved) == "table" then
+		for _, v in ipairs(saved) do
+			if type(v) == "string" then
+				picked[v] = true
+			end
+		end
+	end
+
+	local val = new("TextLabel", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -22, 0.5, 0),
+		Size = UDim2.fromOffset(126, 13),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.Gotham,
+		Text = "",
+		TextColor3 = C.acc,
+		TextSize = 9,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		ZIndex = 23,
+		Parent = r,
+	})
+
+	local function listPicked()
+		local out = {}
+		for _, o in ipairs(item.options) do
+			if picked[o] then
+				out[#out + 1] = o
+			end
+		end
+		return out
+	end
+
+	local function refresh()
+		local p = listPicked()
+		local txt
+		if #p == 0 then
+			txt = "none"
+		elseif #p <= 2 then
+			txt = table.concat(p, ", ")
+		else
+			txt = tostring(#p) .. " selected"
+		end
+		val.Text = txt
+		val.Size = UDim2.fromOffset(math.min(textW(txt, 9, Enum.Font.Gotham) + 6, 130), 13)
+	end
+	refresh()
+
+	local arrow = chevron(r, C.acc, 8)
+	arrow.AnchorPoint = Vector2.new(1, 0.5)
+	arrow.Position = UDim2.new(1, -9, 0.5, 0)
+
+	local menu = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 0),
+		Position = UDim2.fromOffset(0, 42),
+		BackgroundColor3 = Color3.fromRGB(13, 15, 28),
+		BackgroundTransparency = 0.02,
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+		ZIndex = 26,
+		Parent = wrap,
+	})
+	corner(menu, 0.14)
+	stroke(menu, C.line, 1, 0.65)
+	local menuList = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 0),
+		BackgroundTransparency = 1,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		ZIndex = 26,
+		Parent = menu,
+	})
+	new("UIListLayout", { Parent = menuList })
+
+	local open = false
+	for _, opt in ipairs(item.options) do
+		local b = new("TextButton", {
+			Size = UDim2.new(1, 0, 0, 24),
+			BackgroundColor3 = C.acc,
+			BackgroundTransparency = picked[opt] and 0.86 or 1,
+			Text = opt,
+			Font = Enum.Font.Gotham,
+			TextSize = 9,
+			TextColor3 = picked[opt] and C.ink or Color3.fromRGB(198, 204, 232),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			AutoButtonColor = false,
+			ZIndex = 27,
+			Parent = menuList,
+		})
+		new("UIPadding", { PaddingLeft = UDim.new(0, 10), Parent = b })
+		local mark = new("Frame", {
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -10, 0.5, 0),
+			Size = UDim2.fromOffset(10, 10),
+			BackgroundColor3 = C.acc,
+			BackgroundTransparency = picked[opt] and 0 or 1,
+			BorderSizePixel = 0,
+			ZIndex = 28,
+			Parent = b,
+		})
+		corner(mark, 0.24)
+		b.MouseButton1Click:Connect(function()
+			picked[opt] = not picked[opt]
+			if not picked[opt] then
+				picked[opt] = nil
+			end
+			b.BackgroundTransparency = picked[opt] and 0.86 or 1
+			b.TextColor3 = picked[opt] and C.ink or Color3.fromRGB(198, 204, 232)
+			mark.BackgroundTransparency = picked[opt] and 0 or 1
+			refresh()
+			setVal(scope, key, listPicked())
+			if item.callback then item.callback(listPicked()) end
+		end)
+	end
+
+	r.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			open = not open
+			local h = open and (24 * #item.options + 4) or 0
+			tween(arrow, 0.19, { Rotation = open and 180 or 0 })
+			tween(menu, 0.19, { Size = UDim2.new(1, 0, 0, h) })
+			tween(wrap, 0.19, { Size = UDim2.new(1, 0, 0, 40 + h) })
+		end
+	end)
+	return wrap
+end
+
+local function sliderRow(item, scope)
+	local rowW = math.max(view.panelW - 12, 120)
+	local r = rowBase(46)
+	local key = item.id or item.name
+	local startT = tonumber(getVal(scope, key, item.value)) or item.value
+	local vtxt = tostring(math.floor(item.min + (item.max - item.min) * startT + 0.5)) .. item.unit
+	local vw = math.min(textW(vtxt, 9, Enum.Font.GothamBold) + 6, math.floor(rowW * 0.4))
+	local avail = math.max(rowW - vw - 30, 60)
+	new("TextLabel", {
+		Size = UDim2.fromOffset(avail, 13),
+		Position = UDim2.fromOffset(10, 5),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamSemibold,
+		Text = item.name,
+		TextColor3 = C.ink,
+		TextSize = 10,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 23,
+		Parent = r,
+	})
+	local vLabel = new("TextLabel", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -10, 0, 5),
+		Size = UDim2.fromOffset(vw, 13),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		Text = vtxt,
+		TextColor3 = C.acc,
+		TextSize = 9,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		ZIndex = 23,
+		Parent = r,
+	})
+	local track = new("Frame", {
+		Position = UDim2.fromOffset(10, 30),
+		Size = UDim2.new(1, -20, 0, 3),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency = 0.9,
+		BorderSizePixel = 0,
+		ZIndex = 23,
+		Parent = r,
+	})
+	corner(track, 0.5)
+	local fill = new("Frame", {
+		Size = UDim2.fromScale(startT, 1),
+		BackgroundColor3 = C.acc,
+		BorderSizePixel = 0,
+		ZIndex = 24,
+		Parent = track,
+	})
+	corner(fill, 0.5)
+	grad(fill, C.acc2, C.acc, 0)
+	local knob = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(startT, 0.5),
+		Size = UDim2.fromOffset(10, 10),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BorderSizePixel = 0,
+		ZIndex = 25,
+		Parent = track,
+	})
+	corner(knob, 0.5)
+
+	local function fmt(t)
+		return tostring(math.floor(item.min + (item.max - item.min) * t + 0.5)) .. item.unit
+	end
+
+	local dragging = false
+	local function setFromX(x, commit)
+		local a = track.AbsolutePosition.X
+		local w = math.max(track.AbsoluteSize.X, 1)
+		local t = math.clamp((x - a) / w, 0, 1)
+		fill.Size = UDim2.fromScale(t, 1)
+		knob.Position = UDim2.fromScale(t, 0.5)
+		vLabel.Text = fmt(t)
+		vLabel.Size = UDim2.fromOffset(math.min(textW(vLabel.Text, 9, Enum.Font.GothamBold) + 6, math.floor(rowW * 0.4)), 13)
+		if commit then
+			setVal(scope, key, t)
+			if item.callback then
+				item.callback(item.min + (item.max - item.min) * t, t)
+			end
+		end
+	end
+	track.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			setFromX(input.Position.X, false)
+		end
+	end)
+	UIS.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			setFromX(input.Position.X, false)
+		end
+	end)
+	UIS.InputEnded:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+			dragging = false
+			setFromX(input.Position.X, true)
+		end
+	end)
+	return r
+end
+
+local function buttonRow(item, scope)
+	local rowW = math.max(view.panelW - 12, 120)
+	local avail = math.max(rowW - 40, 60)
+	local nl = lineCount(item.name, 10, Enum.Font.GothamSemibold, avail)
+	local sl = item.sub and lineCount(item.sub, 8, Enum.Font.Gotham, avail) or 0
+	local h = math.max(32, 6 + nl * 13 + (sl > 0 and (2 + sl * 11) or 0) + 6)
+	local r = rowBase(h)
+	local b = new("TextButton", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+		ZIndex = 23,
+		Parent = r,
+	})
+	new("TextLabel", {
+		Size = UDim2.fromOffset(avail, nl * 13),
+		Position = UDim2.fromOffset(10, 6),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamSemibold,
+		Text = item.name,
+		TextColor3 = C.ink,
+		TextSize = 10,
+		TextWrapped = nl > 1,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		ZIndex = 23,
+		Parent = r,
+	})
+	if item.sub then
+		new("TextLabel", {
+			Size = UDim2.fromOffset(avail, sl * 11),
+			Position = UDim2.fromOffset(10, 6 + nl * 13 + 2),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.Gotham,
+			Text = item.sub,
+			TextColor3 = C.dim,
+			TextSize = 8,
+			TextWrapped = sl > 1,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			ZIndex = 23,
+			Parent = r,
+		})
+	end
+	local ar = chevron(r, C.acc, 7)
+	ar.AnchorPoint = Vector2.new(1, 0.5)
+	ar.Position = UDim2.new(1, -10, 0.5, 0)
+	ar.Rotation = -90
+	b.MouseButton1Click:Connect(function()
+		tween(r, 0.07, { BackgroundTransparency = 0.86 })
+		task.delay(0.09, function()
+			tween(r, 0.2, { BackgroundTransparency = 0.905 })
+		end)
+		if item.callback then item.callback() end
+	end)
+	return r
+end
+
+local function labelRow(item)
+	local rowW = math.max(view.panelW - 12, 120)
+	local avail = math.max(rowW - 20, 60)
+	local nl = lineCount(item.name, 9, Enum.Font.Gotham, avail)
+	local h = math.max(16, 4 + nl * 12 + 4)
+	local r = new("Frame", {
+		Size = UDim2.new(1, 0, 0, h),
+		BackgroundTransparency = 1,
+		ZIndex = 21,
+	})
+	new("TextLabel", {
+		Size = UDim2.fromOffset(avail, nl * 12),
+		Position = UDim2.fromOffset(10, 4),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.Gotham,
+		Text = item.name,
+		TextColor3 = item.color or C.dim,
+		TextSize = 9,
+		TextWrapped = nl > 1,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		ZIndex = 21,
+		Parent = r,
+	})
+	return r
+end
+
+local function textRow(item, scope)
+	local rowW = math.max(view.panelW - 12, 120)
+	local vw = math.floor(math.min(rowW * 0.45, 170))
+	local avail = math.max(rowW - vw - 30, 50)
+	local key = item.id or item.name
+	local start = tostring(getVal(scope, key, item.value or ""))
+	local r = rowBase(40)
+	new("TextLabel", {
+		Size = UDim2.fromOffset(avail, 40),
+		Position = UDim2.fromOffset(10, 0),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamSemibold,
+		Text = item.name,
+		TextColor3 = C.ink,
+		TextSize = 10,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 23,
+		Parent = r,
+	})
+	local box = new("TextBox", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -10, 0.5, 0),
+		Size = UDim2.fromOffset(vw, 24),
+		BackgroundColor3 = Color3.fromRGB(10, 12, 22),
+		BackgroundTransparency = 0.12,
+		BorderSizePixel = 0,
+		Font = Enum.Font.Gotham,
+		Text = start,
+		PlaceholderText = item.placeholder or "type here",
+		PlaceholderColor3 = C.mute,
+		TextColor3 = C.ink,
+		TextSize = 9,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ClearTextOnFocus = false,
+		ZIndex = 24,
+		Parent = r,
+	})
+	corner(box, 0.2)
+	stroke(box, C.line, 1, 0.75)
+	new("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), Parent = box })
+	box.FocusLost:Connect(function()
+		local v = box.Text
+		setVal(scope, key, v)
+		if item.callback then
+			item.callback(v)
+		end
+	end)
+	return r
+end
+
+local function spacerRow(item)
+	return new("Frame", {
+		Size = UDim2.new(1, 0, 0, item.h or 8),
+		BackgroundTransparency = 1,
+		ZIndex = 21,
+	})
+end
+
+local function wrapRow(row)
+	local h = row.Size.Y.Offset
+	local holder = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 0),
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+		ZIndex = 21,
+	})
+	row.Position = UDim2.fromOffset(0, 0)
+	row.Parent = holder
+	holder.Parent = list
+	holder.Size = UDim2.new(1, 0, 0, h)
+	row:GetPropertyChangedSignal("Size"):Connect(function()
+		holder.Size = UDim2.new(1, 0, 0, row.Size.Y.Offset)
+	end)
+	return holder
+end
+
+local function defaultData(name)
+	return {
+		{ section = "GENERAL", items = {
+			{ kind = "toggle", name = name .. " enabled", sub = "main switch", on = true },
+			{ kind = "toggle", name = "Auto run", sub = "loop task", on = false },
+			{ kind = "slider", name = "Delay", value = 0.4, min = 0, max = 10, unit = "s" },
+		} },
+		{ section = "OPTIONS", items = {
+			{ kind = "dropdown", name = "Mode", value = "Normal", options = { "Normal", "Fast", "Safe" } },
+			{ kind = "multi", name = "Flags", value = { "Safe" }, options = { "Safe", "Fast", "Silent", "Debug" } },
+			{ kind = "button", name = "Reset module", sub = "restore defaults" },
+		} },
+	}
+end
+
+function buildList(name)
+	clearList()
+	local model = tabModel[name]
+	if not model then return end
+	for _, sec in ipairs(model.sections) do
+		wrapRow(sectionHeader(sec.name))
+		for _, item in ipairs(sec.items) do
+			local row
+			if item.kind == "toggle" then
+				row = toggleRow(item, name)
+			elseif item.kind == "dropdown" then
+				row = dropdownRow(item, name)
+			elseif item.kind == "multi" then
+				row = multiRow(item, name)
+			elseif item.kind == "slider" then
+				row = sliderRow(item, name)
+			elseif item.kind == "label" then
+				row = labelRow(item)
+			elseif item.kind == "text" then
+				row = textRow(item, name)
+			elseif item.kind == "spacer" then
+				row = spacerRow(item)
+			else
+				row = buttonRow(item, name)
+			end
+			wrapRow(row)
+		end
+	end
+end
+
+function selectTab(name)
+	state.tab = name
+	setStat("tab", name)
+	for nm, b in pairs(tabButtons) do
+		if nm == name then
+			tween(b, 0.16, { BackgroundTransparency = 0.12, TextColor3 = Color3.fromRGB(255, 255, 255) })
+		else
+			tween(b, 0.16, { BackgroundTransparency = 1, TextColor3 = Color3.fromRGB(176, 184, 212) })
+		end
+	end
+	for _, p in ipairs(planets) do
+		local isOn = p.def.name == name
+		p.ring.Visible = isOn
+		p.def.selected = isOn
+		tween(p.label, 0.18, { TextTransparency = isOn and 0 or 1 })
+		tween(p.glowRing, 0.25, { BackgroundTransparency = isOn and 0.78 or 0.94 })
+		if isOn then
+			barDot.BackgroundColor3 = p.def.color
+			beam.BackgroundColor3 = p.def.color
+			beamGhost.BackgroundColor3 = p.def.color
+		end
+	end
+	buildList(name)
+	if not state.open then
+		applyOpen(true)
+	end
+end
+
+function applyOpen(want)
+	if want == nil then want = not state.open end
+	state.open = want
+	local target
+	if state.wide then
+		target = UDim2.fromOffset(view.leftW + 2, view.barH + 2)
+		if not want then target = UDim2.fromOffset(view.w + 20, view.barH + 2) end
+	else
+		target = UDim2.fromOffset(4, view.barH + view.stageH + view.statusH + 6)
+		if not want then target = UDim2.fromOffset(4, view.h + 20) end
+	end
+	tween(panel, 0.3, { Position = target, BackgroundTransparency = want and 0.14 or 0.9 })
+end
+
+function minimizeUI()
+	if state.min then return end
+	state.min = true
+	state.savedPos = win.Position
+	local a = win.AbsolutePosition
+	local s = win.AbsoluteSize
+	mini.Position = UDim2.fromOffset(math.floor(a.X + s.X / 2), math.floor(a.Y + s.Y / 2))
+	mini.Visible = true
+	mini.Size = UDim2.fromOffset(46, 46)
+	miniIcon.ImageTransparency = 1
+	tween(miniIcon, 0.28, { ImageTransparency = 0 })
+	tween(winScale, 0.24, { Scale = 0.05 })
+	tween(win, 0.24, { BackgroundTransparency = 1 })
+	task.wait(0.24)
+	win.Visible = false
+	winScale.Scale = state.zoom or 1
+	win.BackgroundTransparency = 0.2
+end
+
+function restoreUI()
+	if not state.min then return end
+	state.min = false
+	local a = mini.AbsolutePosition
+	local s = mini.AbsoluteSize
+	local cx = math.floor(a.X + s.X / 2)
+	local cy = math.floor(a.Y + s.Y / 2)
+	tween(miniIcon, 0.18, { ImageTransparency = 1 })
+	task.wait(0.16)
+	mini.Visible = false
+	local keep = state.savedPos
+	state.savedPos = nil
+	relayout()
+	local vp = workspace.CurrentCamera.ViewportSize
+	local hw = win.Size.X.Offset * 0.5
+	local hh = win.Size.Y.Offset * 0.5
+	local tx = cx
+	local ty = cy
+	if keep and state.miniMoved < 12 then
+		tx = keep.X.Offset
+		ty = keep.Y.Offset
+	end
+	win.Position = UDim2.fromOffset(
+		math.clamp(math.floor(tx), math.floor(hw * 0.55), math.max(math.floor(hw * 0.55), math.floor(vp.X - hw * 0.55))),
+		math.clamp(math.floor(ty), math.floor(hh * 0.55), math.max(math.floor(hh * 0.55), math.floor(vp.Y - hh * 0.55)))
+	)
+	state.savedPos = win.Position
+	win.Visible = true
+	winScale.Scale = 0.05
+	tween(winScale, 0.38, { Scale = state.zoom or 1 }, Enum.EasingStyle.Back)
+end
+
+function relayout()
+	local vp = workspace.CurrentCamera.ViewportSize
+	local ww, wh
+	if state.customW and state.customH then
+		ww = math.floor(math.clamp(state.customW, 240, vp.X))
+		wh = math.floor(math.clamp(state.customH, 180, vp.Y))
+	else
+		ww = math.floor(math.min(vp.X * 0.90, 640))
+		wh = math.floor(math.min(vp.Y * 0.85, 540))
+	end
+	state.wide = vp.X >= MIN_WIDE and ww >= 420
+	view.w = ww
+	view.h = wh
+	view.barH = 36
+	win.Size = UDim2.fromOffset(ww, wh)
+	if not state.min and not state.savedPos then
+		win.Position = UDim2.fromOffset(math.floor(vp.X / 2), math.floor(vp.Y / 2))
+	end
+
+	local body = wh - view.barH - 4
+	local leftW = math.floor(ww * LEFT_RATIO)
+	view.leftW = leftW
+
+	local hasStatus = #statDefs > 0
+	statusBox.Visible = hasStatus
+
+	if state.wide then
+		view.statusH = hasStatus and (body - math.floor(body * SPLIT)) or 0
+		view.stageH = body - view.statusH
+		stage.Size = UDim2.fromOffset(leftW - 4, view.stageH)
+		stage.Position = UDim2.fromOffset(2, view.barH + 2)
+		statusBox.Size = UDim2.fromOffset(leftW - 4, math.max(view.statusH, 1))
+		statusBox.Position = UDim2.fromOffset(2, view.barH + 2 + view.stageH)
+		panel.Size = UDim2.fromOffset(ww - leftW - 4, body)
+		panel.Position = UDim2.fromOffset(leftW + 2, view.barH + 2)
+		statusTag.Visible = true
+		statusRule.Visible = true
+		statusLive.Visible = true
+		statGrid.Position = UDim2.fromOffset(9, 26)
+		statGrid.Size = UDim2.new(1, -18, 1, -32)
+	else
+		view.statusH = hasStatus and 66 or 0
+		view.stageH = math.floor(body * (hasStatus and 0.46 or 0.56))
+		stage.Size = UDim2.fromOffset(ww - 8, view.stageH)
+		stage.Position = UDim2.fromOffset(4, view.barH + 2)
+		statusBox.Size = UDim2.fromOffset(ww - 8, math.max(view.statusH, 1))
+		statusBox.Position = UDim2.fromOffset(4, view.barH + 2 + view.stageH + 2)
+		panel.Size = UDim2.fromOffset(ww - 8, body - view.stageH - view.statusH - 8)
+		panel.Position = UDim2.fromOffset(4, view.barH + view.stageH + view.statusH + 6)
+		statusTag.Visible = false
+		statusRule.Visible = false
+		statusLive.Visible = false
+		statGrid.Position = UDim2.fromOffset(9, 7)
+		statGrid.Size = UDim2.new(1, -18, 1, -14)
+	end
+
+	local availH = math.max(statusBox.Size.Y.Offset - (state.wide and 32 or 14), 24)
+	local cols = 1
+	if availH < 5 * 22 then
+		cols = 2
+	end
+	local rows = math.ceil(5 / cols)
+	local cellH = math.clamp(math.floor(availH / rows) - 3, 12, 21)
+	statLayout.CellSize = UDim2.new(1 / cols, -3, 0, cellH)
+	statLayout.CellPadding = UDim2.new(0, 4, 0, 3)
+
+	view.panelW = panel.Size.X.Offset
+	view.cx = math.floor(stage.Size.X.Offset * 0.5)
+	view.cy = math.floor(stage.Size.Y.Offset * 0.56)
+	view.maxR = math.floor(math.min(stage.Size.Y.Offset * 0.44, stage.Size.X.Offset * 0.44))
+	view.sun = math.max(11, view.maxR * 0.22)
+
+	sun.Size = UDim2.fromOffset(view.sun, view.sun)
+	sun.Position = UDim2.fromOffset(view.cx, view.cy)
+	sunHalo.Size = UDim2.fromOffset(view.sun * 1.9, view.sun * 1.9)
+	sunHalo.Position = UDim2.fromOffset(view.cx, view.cy)
+	sunHalo2.Size = UDim2.fromOffset(view.sun * 2.9, view.sun * 2.9)
+	sunHalo2.Position = UDim2.fromOffset(view.cx, view.cy)
+
+	for i, r in ipairs(rings) do
+		local rr = view.maxR * (0.52 + i * 0.21)
+		r.Size = UDim2.fromOffset(math.floor(rr * 2), math.floor(rr * 1.32))
+		r.Position = UDim2.fromOffset(view.cx, view.cy)
+	end
+
+	glowA.Size = UDim2.fromOffset(ww + 18, wh + 18)
+	glowB.Size = UDim2.fromOffset(ww + 40, wh + 40)
+
+	layoutConstellation()
+	updatePlanets()
+	updateBeam()
+	updateTicks()
+end
+
+function layoutConstellation()
+	local sw = stage.Size.X.Offset
+	local sh = stage.Size.Y.Offset
+	for i, ln in ipairs(constLines) do
+		local pa = starSeed[constPairs[i][1]]
+		local pb = starSeed[constPairs[i][2]]
+		local x1, y1 = pa[1] * sw, pa[2] * sh
+		local x2, y2 = pb[1] * sw, pb[2] * sh
+		local dx, dy = x2 - x1, y2 - y1
+		local len = math.sqrt(dx * dx + dy * dy)
+		ln.Size = UDim2.fromOffset(math.max(math.floor(len), 1), 1)
+		ln.Position = UDim2.fromOffset(math.floor((x1 + x2) / 2), math.floor((y1 + y2) / 2))
+		ln.Rotation = math.deg(math.atan2(dy, dx))
+	end
+end
+
+function updatePlanets()
+	local base = math.clamp(view.maxR * 0.20, 11, 26)
+	for _, p in ipairs(planets) do
+		local a = state.angle * p.def.speed + p.def.phase
+		local r = view.maxR * p.def.rad
+		local ox = p.off.X * p.av.Value
+		local oy = p.off.Y * p.av.Value
+		local x = view.cx + math.cos(a) * r + ox
+		local y = view.cy + math.sin(a) * r * 0.66 + oy
+		local depth = math.sin(a)
+		local sc = 0.84 + 0.16 * ((depth + 1) * 0.5)
+		if p.def.selected then sc = sc * 1.26 end
+		local sz = math.floor(base * sc)
+		p.pos = Vector2.new(x, y)
+		p.frame.Position = UDim2.fromOffset(math.floor(x), math.floor(y))
+		p.frame.Size = UDim2.fromOffset(sz, sz)
+		p.frame.ZIndex = 20 + math.floor((depth + 1) * 4)
+		for k = 1, 3 do
+			local ta = a - k * 0.10
+			local tx = view.cx + math.cos(ta) * r + ox * 0.6
+			local ty = view.cy + math.sin(ta) * r * 0.66 + oy * 0.6
+			p.trail[k].Position = UDim2.fromOffset(math.floor(tx), math.floor(ty))
+			local ts = math.max(1, 3 - k)
+			p.trail[k].Size = UDim2.fromOffset(ts, ts)
+			p.trail[k].ZIndex = 20 + math.floor((math.sin(ta) + 1) * 4) - 6
+			p.trail[k].BackgroundTransparency = 0.3 + k * 0.2
+		end
+	end
+end
+
+function updateBeam()
+	for _, p in ipairs(planets) do
+		if p.def.selected then
+			local dx = p.pos.X - view.cx
+			local dy = p.pos.Y - view.cy
+			local len = math.sqrt(dx * dx + dy * dy)
+			local ang = math.deg(math.atan2(dy, dx))
+			beam.Size = UDim2.fromOffset(math.max(math.floor(len), 1), 1)
+			beam.Position = UDim2.fromOffset(math.floor((p.pos.X + view.cx) / 2), math.floor((p.pos.Y + view.cy) / 2))
+			beam.Rotation = ang
+			beamGhost.Size = UDim2.fromOffset(math.max(math.floor(len), 1), 4)
+			beamGhost.Position = beam.Position
+			beamGhost.Rotation = ang
+		end
+	end
+end
+
+function updateTicks()
+	for i, set in ipairs(ticks) do
+		local rr = view.maxR * (0.52 + i * 0.21)
+		for j, t in ipairs(set) do
+			local a = state.angle * (0.18 + i * 0.1) + j * (math.pi * 2 / #set)
+			local x = view.cx + math.cos(a) * rr
+			local y = view.cy + math.sin(a) * rr * 0.66
+			t.Position = UDim2.fromOffset(math.floor(x), math.floor(y))
+			t.BackgroundTransparency = 0.55 + (math.sin(a) + 1) * 0.13
+		end
+	end
+end
+
+local function inside(obj, x, y)
+	if not obj.Visible then return false end
+	local a = obj.AbsolutePosition
+	local s = obj.AbsoluteSize
+	return x >= a.X and x <= a.X + s.X and y >= a.Y and y <= a.Y + s.Y
+end
+
+UIS.InputBegan:Connect(function(input)
+	if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+		return
+	end
+	state.moved = 0
+	local x, y = input.Position.X, input.Position.Y
+	if state.min then
+		if inside(mini, x, y) then
+			state.dragMini = true
+			state.miniMoved = 0
+			state.lastPos = input.Position
+		end
+		return
+	end
+	if inside(barGrab, x, y) then
+		state.moveWin = true
+		state.lastPos = input.Position
+		return
+	end
+	if inside(stage, x, y) then
+		state.drag = true
+		state.lastX = x
+		state.vel = 0
+	end
+end)
+
+UIS.InputChanged:Connect(function(input)
+	if state.dragMini and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		local d = input.Position - state.lastPos
+		state.lastPos = input.Position
+		state.miniMoved = state.miniMoved + math.abs(d.X) + math.abs(d.Y)
+		local vp = workspace.CurrentCamera.ViewportSize
+		local mx = math.clamp(mini.Position.X.Offset + d.X, 26, vp.X - 26)
+		local my = math.clamp(mini.Position.Y.Offset + d.Y, 26, vp.Y - 26)
+		mini.Position = UDim2.fromOffset(math.floor(mx), math.floor(my))
+		return
+	end
+	if state.moveWin and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		local d = input.Position - state.lastPos
+		state.lastPos = input.Position
+		local vp = workspace.CurrentCamera.ViewportSize
+		local hw = win.Size.X.Offset * 0.5
+		local hh = win.Size.Y.Offset * 0.5
+		local cx = math.clamp(win.Position.X.Offset + d.X, hw * 0.5, vp.X - hw * 0.5)
+		local cy = math.clamp(win.Position.Y.Offset + d.Y, hh * 0.5, vp.Y - hh * 0.5)
+		win.Position = UDim2.fromOffset(math.floor(cx), math.floor(cy))
+		state.savedPos = win.Position
+		return
+	end
+	if state.drag and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		local dx = input.Position.X - state.lastX
+		state.lastX = input.Position.X
+		state.moved = state.moved + math.abs(dx)
+		state.angle = state.angle + dx * 0.009
+		state.vel = dx * 0.009
+	end
+end)
+
+UIS.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		if state.dragMini then
+			state.dragMini = false
+			if state.miniMoved < 12 then
+				restoreUI()
+			end
+			return
+		end
+		state.drag = false
+		state.moveWin = false
+	end
+end)
+
+UIS.InputBegan:Connect(function(input, busy)
+	if busy then return end
+	if input.KeyCode == Enum.KeyCode.RightShift then
+		if state.min then
+			restoreUI()
+		else
+			applyOpen()
+		end
+	end
+	if input.KeyCode == Enum.KeyCode.RightControl then
+		if state.min then
+			restoreUI()
+		else
+			minimizeUI()
+		end
+	end
+end)
+
+minBtn.MouseButton1Click:Connect(minimizeUI)
+
+function addTab(name, color)
+	if tabModel[name] then
+		return tabModel[name]
+	end
+	local idx = #TABS + 1
+	local def = {
+		name = name,
+		color = color or PALETTE[((idx - 1) % #PALETTE) + 1],
+		rad = 0.55 + ((idx * 7) % 40) / 100,
+		speed = 0.16 + ((idx * 13) % 20) / 100,
+		phase = (idx * 2.1) % 6.28,
+	}
+	TABS[#TABS + 1] = def
+	local p = makePlanet(def, idx)
+	p.av.Value = 1
+	tween(p.av, 0.6, { Value = 0 }, Enum.EasingStyle.Quint)
+	makeTabButton(def)
+	tabModel[name] = { name = name, color = def.color, sections = {} }
+	setStat("nodes", #TABS)
+	updatePlanets()
+	return tabModel[name]
+end
+
+local function removeTab(name)
+	if not tabModel[name] then return end
+	for i = #planets, 1, -1 do
+		local p = planets[i]
+		if p.def.name == name then
+			p.frame:Destroy()
+			for k = 1, 3 do
+				p.trail[k]:Destroy()
+			end
+			p.av:Destroy()
+			table.remove(planets, i)
+		end
+	end
+	local b = tabButtons[name]
+	if b then
+		b:Destroy()
+	end
+	tabButtons[name] = nil
+	for i = #TABS, 1, -1 do
+		if TABS[i].name == name then
+			table.remove(TABS, i)
+		end
+	end
+	tabModel[name] = nil
+	setStat("nodes", #TABS)
+	if state.tab == name then
+		local first = TABS[1]
+		if first then
+			selectTab(first.name)
+		else
+			clearList()
+			titleState("")
+		end
+	end
+end
+
+local TabAPI = {}
+TabAPI.__index = TabAPI
+local SecAPI = {}
+SecAPI.__index = SecAPI
+local WinAPI = {}
+WinAPI.__index = WinAPI
+
+local function handleFor(desc, tabName)
+	local h = { desc = desc, tab = tabName }
+	function h:Set(v)
+		desc.value = v
+		setVal(tabName, desc.id or desc.name, v)
+		if desc.callback then desc.callback(v) end
+		if state.tab == tabName then
+			buildList(tabName)
+		end
+	end
+	function h:Get()
+		return getVal(tabName, desc.id or desc.name, desc.value)
+	end
+	function h:Remove()
+		for i, it in ipairs(desc.owner.items) do
+			if it == desc then
+				table.remove(desc.owner.items, i)
+				break
+			end
+		end
+		if state.tab == tabName then
+			buildList(tabName)
+		end
+	end
+	return h
+end
+
+function SecAPI:push(desc)
+	desc.owner = self.sec
+	table.insert(self.sec.items, desc)
+	queueBuild(self.tab)
+	return handleFor(desc, self.tab)
+end
+
+function SecAPI:Toggle(cfg)
+	cfg = cfg or {}
+	return self:push({
+		kind = "toggle",
+		name = cfg.name or "Toggle",
+		sub = cfg.sub or cfg.description,
+		value = cfg.value == true or cfg.default == true,
+		id = cfg.id or cfg.flag,
+		callback = cfg.callback,
+	})
+end
+
+function SecAPI:Dropdown(cfg)
+	cfg = cfg or {}
+	return self:push({
+		kind = "dropdown",
+		name = cfg.name or "Dropdown",
+		options = cfg.options or {},
+		value = cfg.value or cfg.default or (cfg.options and cfg.options[1]) or "",
+		id = cfg.id or cfg.flag,
+		callback = cfg.callback,
+	})
+end
+
+function SecAPI:MultiDropdown(cfg)
+	cfg = cfg or {}
+	return self:push({
+		kind = "multi",
+		name = cfg.name or "Multi",
+		options = cfg.options or {},
+		value = cfg.value or cfg.default or {},
+		id = cfg.id or cfg.flag,
+		callback = cfg.callback,
+	})
+end
+
+function SecAPI:Slider(cfg)
+	cfg = cfg or {}
+	local mn = cfg.min or 0
+	local mx = cfg.max or 100
+	local raw = cfg.value or cfg.default or mn
+	local t = 0
+	if mx > mn then
+		t = math.clamp((raw - mn) / (mx - mn), 0, 1)
+	end
+	return self:push({
+		kind = "slider",
+		name = cfg.name or "Slider",
+		value = t,
+		min = mn,
+		max = mx,
+		unit = cfg.unit or cfg.suffix or "",
+		id = cfg.id or cfg.flag,
+		callback = cfg.callback,
+	})
+end
+
+function SecAPI:Button(cfg)
+	cfg = cfg or {}
+	return self:push({
+		kind = "button",
+		name = cfg.name or "Button",
+		sub = cfg.sub or cfg.description,
+		id = cfg.id or cfg.flag,
+		callback = cfg.callback,
+	})
+end
+
+function SecAPI:Label(text, color)
+	return self:push({ kind = "label", name = text or "", color = color })
+end
+
+function SecAPI:Paragraph(text, color)
+	return self:push({ kind = "label", name = text or "", color = color })
+end
+
+function SecAPI:Textbox(cfg)
+	cfg = cfg or {}
+	return self:push({
+		kind = "text",
+		name = cfg.name or "Input",
+		value = cfg.value or cfg.default or "",
+		placeholder = cfg.placeholder,
+		id = cfg.id or cfg.flag,
+		callback = cfg.callback,
+	})
+end
+
+function SecAPI:Spacer(h)
+	return self:push({ kind = "spacer", name = "", h = h or 8 })
+end
+
+function SecAPI:Clear()
+	self.sec.items = {}
+	queueBuild(self.tab)
+end
+
+function TabAPI:Section(name)
+	local sec = { name = name or "SECTION", items = {} }
+	table.insert(self.model.sections, sec)
+	local obj = setmetatable({ name = sec.name, tab = self.name, sec = sec }, SecAPI)
+	sec.api = obj
+	queueBuild(self.name)
+	return obj
+end
+
+function TabAPI:Clear()
+	self.model.sections = {}
+	queueBuild(self.name)
+end
+
+function TabAPI:Select()
+	selectTab(self.name)
+end
+
+function TabAPI:IsActive()
+	return state.tab == self.name
+end
+
+function TabAPI:Remove()
+	removeTab(self.name)
+end
+
+local function tabObject(name)
+	local model = tabModel[name]
+	if not model then return nil end
+	if model.api then return model.api end
+	local obj = setmetatable({ name = name, model = model }, TabAPI)
+	model.api = obj
+	return obj
+end
+
+function WinAPI:Tab(name, color)
+	addTab(name, color)
+	if #TABS == 1 then
+		selectTab(name)
+	end
+	return tabObject(name)
+end
+
+function WinAPI:Select(name)
+	selectTab(name)
+end
+
+function WinAPI:Minimize()
+	minimizeUI()
+end
+
+function WinAPI:Restore()
+	restoreUI()
+end
+
+function WinAPI:Toggle()
+	if state.min then
+		restoreUI()
+	else
+		applyOpen()
+	end
+end
+
+function WinAPI:SetTitle(t)
+	barTitle.Text = tostring(t)
+end
+
+function WinAPI:SetSubtitle(t)
+	barSub.Text = tostring(t)
+end
+
+function WinAPI:SetSize(w, h)
+	state.customW = tonumber(w) or state.customW
+	state.customH = tonumber(h) or state.customH
+	relayout()
+	return view.w, view.h
+end
+
+function WinAPI:SetSizeScale(sx, sy)
+	local vp = workspace.CurrentCamera.ViewportSize
+	state.customW = math.floor(vp.X * (tonumber(sx) or 0.7))
+	state.customH = math.floor(vp.Y * (tonumber(sy) or 0.8))
+	relayout()
+	return view.w, view.h
+end
+
+function WinAPI:ResetSize()
+	state.customW = nil
+	state.customH = nil
+	relayout()
+	return view.w, view.h
+end
+
+function WinAPI:GetSize()
+	return view.w, view.h
+end
+
+function WinAPI:SetPosition(x, y)
+	local vp = workspace.CurrentCamera.ViewportSize
+	local hw = view.w * 0.5
+	local hh = view.h * 0.5
+	local px = math.clamp(tonumber(x) or 0, hw * 0.55, math.max(hw * 0.55, vp.X - hw * 0.55))
+	local py = math.clamp(tonumber(y) or 0, hh * 0.55, math.max(hh * 0.55, vp.Y - hh * 0.55))
+	win.Position = UDim2.fromOffset(math.floor(px), math.floor(py))
+	state.savedPos = win.Position
+	return math.floor(px), math.floor(py)
+end
+
+function WinAPI:GetPosition()
+	return win.Position.X.Offset, win.Position.Y.Offset
+end
+
+function WinAPI:Center()
+	local vp = workspace.CurrentCamera.ViewportSize
+	return self:SetPosition(math.floor(vp.X / 2), math.floor(vp.Y / 2))
+end
+
+function WinAPI:SetZoom(z)
+	state.zoom = math.clamp(tonumber(z) or 1, 0.5, 2)
+	winScale.Scale = state.zoom
+	return state.zoom
+end
+
+function WinAPI:SetVisible(b)
+	if b then
+		if state.min then
+			restoreUI()
+		else
+			win.Visible = true
+			mini.Visible = false
+		end
+	else
+		mini.Visible = false
+		win.Visible = false
+		state.min = false
+	end
+end
+
+function WinAPI:IsMinimized()
+	return state.min
+end
+
+function WinAPI:AddStatus(key, label, value, color)
+	key = tostring(key or "stat")
+	local def
+	for _, d in ipairs(statDefs) do
+		if d.key == key then
+			def = d
+			break
+		end
+	end
+	if not def then
+		def = { key = key, label = label or key, value = "", color = color or C.ink }
+		table.insert(statDefs, def)
+	end
+	if label then
+		def.label = label
+	end
+	if color then
+		def.color = color
+	end
+	if type(value) == "function" then
+		def.getter = value
+		def.value = ""
+	else
+		def.getter = nil
+		def.value = value == nil and def.value or value
+	end
+	buildStats()
+	relayout()
+	return def
+end
+
+function WinAPI:SetStatus(key, value)
+	if type(value) == "function" then
+		for _, d in ipairs(statDefs) do
+			if d.key == key then
+				d.getter = value
+				return
+			end
+		end
+		return
+	end
+	setStat(key, value)
+end
+
+function WinAPI:GetStatus(key)
+	for _, d in ipairs(statDefs) do
+		if d.key == key then
+			return d.value
+		end
+	end
+end
+
+function WinAPI:RemoveStatus(key)
+	for i = #statDefs, 1, -1 do
+		if statDefs[i].key == key then
+			table.remove(statDefs, i)
+		end
+	end
+	buildStats()
+	relayout()
+end
+
+function WinAPI:GetTab(name)
+	return tabObject(name)
+end
+
+function WinAPI:RemoveTab(name)
+	removeTab(name)
+end
+
+function WinAPI:GetTabs()
+	local out = {}
+	for i, d in ipairs(TABS) do
+		out[i] = d.name
+	end
+	return out
+end
+
+function WinAPI:IsOpen()
+	return state.open
+end
+
+function WinAPI:SetPanelVisible(b)
+	applyOpen(b and true or false)
+end
+
+function WinAPI:Destroy()
+	gui:Destroy()
+end
+
+function WinAPI:ClearTabs()
+	for i = #TABS, 1, -1 do
+		removeTab(TABS[i].name)
+	end
+end
+
+local windowObj = setmetatable({}, WinAPI)
+
+function titleState(t)
+	setStat("tab", tostring(t))
+end
+
+local Orbital = {}
+Orbital.__index = Orbital
+
+function Orbital.CreateWindow(cfg)
+	cfg = cfg or {}
+	if cfg.title then
+		barTitle.Text = tostring(cfg.title)
+	end
+	if cfg.subtitle then
+		barSub.Text = tostring(cfg.subtitle)
+	end
+	if cfg.demo == false then
+		windowObj:ClearTabs()
+	end
+	if type(cfg.size) == "table" then
+		state.customW = tonumber(cfg.size[1])
+		state.customH = tonumber(cfg.size[2])
+		relayout()
+	end
+	if type(cfg.position) == "table" then
+		windowObj:SetPosition(cfg.position[1], cfg.position[2])
+	end
+	if cfg.zoom then
+		windowObj:SetZoom(cfg.zoom)
+	end
+	if type(cfg.status) == "table" then
+		for _, row in ipairs(cfg.status) do
+			windowObj:AddStatus(row[1], row[2], row[3], row[4])
+		end
+	end
+	return windowObj
+end
+
+Orbital.Window = Orbital.CreateWindow
+
+function Orbital.AddTab(name, color)
+	return windowObj:Tab(name, color)
+end
+
+function Orbital.GetTab(name)
+	return tabObject(name)
+end
+
+function Orbital.Minimize()
+	minimizeUI()
+end
+
+function Orbital.Restore()
+	restoreUI()
+end
+
+function Orbital.SaveConfig()
+	saveConfig()
+end
+
+function Orbital.ResetConfig()
+	config = {}
+	saveConfig()
+	buildList(state.tab)
+end
+
+function Orbital.Config()
+	return config
+end
+
+function Orbital.Destroy()
+	gui:Destroy()
+end
+
+function Orbital.Tabs()
+	return TABS
+end
+
+Orbital.Version = "1.0"
+Orbital.SetSize = function(w, h) return windowObj:SetSize(w, h) end
+Orbital.SetSizeScale = function(sx, sy) return windowObj:SetSizeScale(sx, sy) end
+Orbital.GetSize = function() return windowObj:GetSize() end
+Orbital.SetPosition = function(x, y) return windowObj:SetPosition(x, y) end
+Orbital.SetZoom = function(z) return windowObj:SetZoom(z) end
+Orbital.ClearTabs = function() windowObj:ClearTabs() end
+Orbital.AddStatus = function(k, l, v, c) windowObj:AddStatus(k, l, v, c) end
+Orbital.SetStatus = function(k, v) windowObj:SetStatus(k, v) end
+Orbital.IsMinimized = function() return windowObj:IsMinimized() end
+
+getgenv().Yeager = Orbital
+getgenv().Orbital = Orbital
+
+relayout()
+setStat("nodes", #TABS)
+
+local function loadDemo()
+	suppressBuild = true
+	for _, tdef in ipairs(DEMO_TABS) do
+		addTab(tdef.name, tdef.color)
+		local tab = tabObject(tdef.name)
+		local secs = DATA[tdef.name]
+		if tab and secs then
+			for _, sdef in ipairs(secs) do
+				local sec = tab:Section(sdef.section)
+				for _, item in ipairs(sdef.items) do
+					if item.kind == "toggle" then
+						sec:Toggle({ name = item.name, sub = item.sub, value = item.on })
+					elseif item.kind == "dropdown" then
+						sec:Dropdown({ name = item.name, options = item.options, value = item.value })
+					elseif item.kind == "multi" then
+						sec:MultiDropdown({ name = item.name, options = item.options, value = item.value })
+					elseif item.kind == "slider" then
+						sec:Slider({ name = item.name, value = item.min + (item.max - item.min) * item.value, min = item.min, max = item.max, unit = item.unit })
+					else
+						sec:Button({ name = item.name, sub = item.sub })
+					end
+				end
+			end
+		end
+	end
+	suppressBuild = false
+end
+
+if getgenv().OrbitalDemo ~= false then
+	loadDemo()
+end
+
+if TABS[1] then
+	selectTab(TABS[1].name)
+end
+
+for _, p in ipairs(planets) do
+	p.frame.Size = UDim2.fromOffset(2, 2)
+	p.label.TextTransparency = 1
+	p.ring.Visible = false
+	for k = 1, 3 do
+		p.trail[k].BackgroundTransparency = 1
+	end
+end
+
+local startStage = stage.Position
+local startStatus = statusBox.Position
+local startPanel = panel.Position
+
+stage.Position = UDim2.fromOffset(startStage.X.Offset - view.w, startStage.Y.Offset)
+statusBox.Position = UDim2.fromOffset(startStatus.X.Offset - view.w, startStatus.Y.Offset)
+panel.Position = UDim2.fromOffset(view.w + 20, startPanel.Y.Offset)
+stageScale.Scale = 0.86
+statusScale.Scale = 0.86
+panelScale.Scale = 0.88
+
+winScale.Scale = 0.55
+win.Visible = false
+glowA.Visible = false
+glowB.Visible = false
+
+task.spawn(function()
+	task.wait(0.05)
+	win.Visible = true
+	glowA.Visible = true
+	glowB.Visible = true
+	glowA.Position = win.Position
+	glowB.Position = win.Position
+	tween(winScale, 0.44, { Scale = 1 }, Enum.EasingStyle.Back)
+	task.wait(0.15)
+	tween(stage, 0.42, { Position = startStage }, Enum.EasingStyle.Quint)
+	tween(stageScale, 0.42, { Scale = 1 }, Enum.EasingStyle.Back)
+	task.wait(0.06)
+	tween(statusBox, 0.42, { Position = startStatus }, Enum.EasingStyle.Quint)
+	tween(statusScale, 0.42, { Scale = 1 }, Enum.EasingStyle.Back)
+	task.wait(0.04)
+	tween(panel, 0.42, { Position = startPanel }, Enum.EasingStyle.Quint)
+	tween(panelScale, 0.42, { Scale = 1 }, Enum.EasingStyle.Back)
+	task.wait(0.12)
+	for i, p in ipairs(planets) do
+		task.delay(i * 0.06, function()
+			tween(p.av, 0.8, { Value = 0 }, Enum.EasingStyle.Quint)
+		end)
+	end
+	task.wait(0.42)
+	buildList(state.tab)
+	task.wait(0.1)
+	for _, p in ipairs(planets) do
+		for k = 1, 3 do
+			task.delay(k * 0.1, function()
+				tween(p.trail[k], 0.28, { BackgroundTransparency = 0.3 + k * 0.2 })
+			end)
+		end
+	end
+end)
+
+task.spawn(function()
+	while gui.Parent do
+		tween(sunHalo, 1.6, { Size = UDim2.fromOffset(view.sun * 2.2, view.sun * 2.2) }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+		task.wait(1.6)
+		if not gui.Parent then break end
+		tween(sunHalo, 1.6, { Size = UDim2.fromOffset(view.sun * 1.8, view.sun * 1.8) }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+		task.wait(1.6)
+	end
+end)
+
+task.spawn(function()
+	while gui.Parent do
+		barShine.Position = UDim2.fromScale(-0.3, 0.5)
+		tween(barShine, 1.5, { Position = UDim2.fromScale(1.3, 0.5) }, Enum.EasingStyle.Linear)
+		task.wait(3.4)
+	end
+end)
+
+task.spawn(function()
+	while gui.Parent do
+		winStrokeGrad.Rotation = 0
+		tween(winStrokeGrad, 6, { Rotation = 360 }, Enum.EasingStyle.Linear)
+		task.wait(6)
+	end
+end)
+
+task.spawn(function()
+	while gui.Parent do
+		task.wait(1)
+		local ping = 0
+		pcall(function()
+			ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue())
+		end)
+		if statsAuto then
+			setStat("fps", fpsTick)
+			setStat("ping", ping)
+			setStat("uptime", tostring(math.floor(os.clock())) .. "s")
+			setStat("nodes", #TABS)
+			if statLabels.ping then
+				statLabels.ping.TextColor3 = ping > 150 and C.warn or C.acc2
+			end
+		end
+		fpsTick = 0
+		for _, d in ipairs(statDefs) do
+			if type(d.getter) == "function" then
+				local ok, v = pcall(d.getter)
+				if ok and v ~= nil then
+					setStat(d.key, v)
+				else
+					setStat(d.key, "n/a")
+				end
+			end
+		end
+	end
+end)
+
+workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+	task.defer(function()
+		local saved = win.Position
+		state.savedPos = nil
+		relayout()
+		win.Position = saved
+		state.savedPos = saved
+		buildList(state.tab)
+	end)
+end)
+
+RS.RenderStepped:Connect(function(dt)
+	if not gui.Parent then return end
+	local gs = winScale.Scale
+	glowA.Position = win.Position
+	glowB.Position = win.Position
+	glowA.Size = UDim2.fromOffset(math.floor((win.Size.X.Offset + 18) * gs), math.floor((win.Size.Y.Offset + 18) * gs))
+	glowB.Size = UDim2.fromOffset(math.floor((win.Size.X.Offset + 40) * gs), math.floor((win.Size.Y.Offset + 40) * gs))
+	glowA.Visible = win.Visible
+	glowB.Visible = win.Visible
+	if not state.drag then
+		state.angle = state.angle + state.vel
+		state.vel = state.vel * 0.93
+		state.angle = state.angle + dt * 0.12
+	end
+	fpsTick = fpsTick + 1
+	updatePlanets()
+	updateBeam()
+	updateTicks()
+end)
