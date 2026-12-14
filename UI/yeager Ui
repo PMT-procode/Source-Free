@@ -1275,21 +1275,21 @@ local function closeActiveMenu()
 end
 
 local function makeOptionMenu(wrap, count)
-	local rowH = 24
-	local pad = 4
+	local rowH = 34
+	local pad = 6
 	local maxRows = 8
 	local menu = new("Frame", {
 		Size = UDim2.new(1, 0, 0, 0),
 		Position = UDim2.fromOffset(0, 42),
-		BackgroundColor3 = Color3.fromRGB(13, 15, 28),
+		BackgroundColor3 = Color3.fromRGB(30, 26, 46),
 		BackgroundTransparency = 0.02,
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
 		ZIndex = 26,
 		Parent = wrap,
 	})
-	corner(menu, 0.14)
-	stroke(menu, C.line, 1, 0.65)
+	corner(menu, 0.05)
+	stroke(menu, Color3.fromRGB(205, 195, 255), 1, 0.78)
 	new("UIPadding", {
 		PaddingTop = UDim.new(0, pad),
 		PaddingBottom = UDim.new(0, pad),
@@ -1297,6 +1297,7 @@ local function makeOptionMenu(wrap, count)
 		PaddingRight = UDim.new(0, pad),
 		Parent = menu,
 	})
+
 	local rows = math.min(math.max(count, 1), maxRows)
 	local fullH = count * rowH + pad * 2
 	local openH = rows * rowH + pad * 2
@@ -1313,7 +1314,7 @@ local function makeOptionMenu(wrap, count)
 		Parent = menu,
 	})
 	new("UIListLayout", {
-		Padding = UDim.new(0, 2),
+		Padding = UDim.new(0, 0),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Parent = holder,
 	})
@@ -1392,29 +1393,52 @@ local function dropdownRow(item, scope)
 		local pickedNow = opt == current
 		local b = new("TextButton", {
 			LayoutOrder = i,
-			Size = UDim2.new(1, 0, 0, 24),
-			BackgroundColor3 = C.acc,
-			BackgroundTransparency = pickedNow and 0.86 or 1,
+			Size = UDim2.new(1, 0, 0, 34),
+			BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+			BackgroundTransparency = 1,
 			Text = opt,
 			Font = Enum.Font.Gotham,
-			TextSize = 9,
-			TextColor3 = pickedNow and C.ink or Color3.fromRGB(198, 204, 232),
+			TextSize = 11,
+			TextColor3 = pickedNow and C.ink or Color3.fromRGB(214, 219, 240),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			AutoButtonColor = false,
 			ZIndex = 27,
 			Parent = holder,
 		})
-		corner(b, 0.18)
-		new("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), Parent = b })
-		opts[#opts + 1] = { btn = b, name = opt }
+		new("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 34), Parent = b })
+		local dot = new("Frame", {
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -12, 0.5, 0),
+			Size = UDim2.fromOffset(15, 15),
+			BackgroundColor3 = Color3.fromRGB(196, 181, 253),
+			BackgroundTransparency = pickedNow and 0 or 1,
+			BorderSizePixel = 0,
+			ZIndex = 28,
+			Parent = b,
+		})
+		corner(dot, 0.28)
+		local dotLine = stroke(dot, pickedNow and Color3.fromRGB(196, 181, 253) or Color3.fromRGB(190, 200, 240), 1, pickedNow and 0.35 or 0.55)
+		if i < #item.options then
+			new("Frame", {
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0.5, 0, 1, 0),
+				Size = UDim2.new(1, -16, 0, 1),
+				BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+				BackgroundTransparency = 0.92,
+				BorderSizePixel = 0,
+				ZIndex = 28,
+				Parent = b,
+			})
+		end
+		opts[#opts + 1] = { btn = b, dot = dot, dotLine = dotLine, name = opt }
 		b.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseMovement then
-				tween(b, 0.12, { BackgroundTransparency = b.Text == current and 0.78 or 0.9 })
+				tween(b, 0.12, { BackgroundTransparency = 0.94 })
 			end
 		end)
 		b.InputEnded:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseMovement then
-				tween(b, 0.12, { BackgroundTransparency = b.Text == current and 0.86 or 1 })
+				tween(b, 0.12, { BackgroundTransparency = 1 })
 			end
 		end)
 		b.MouseButton1Click:Connect(function()
@@ -1427,8 +1451,9 @@ local function dropdownRow(item, scope)
 			val.Size = UDim2.fromOffset(math.min(textW(opt, 9, Enum.Font.Gotham) + 6, math.floor(rowW * 0.42)), 13)
 			for _, o in ipairs(opts) do
 				local on = o.name == current
-				o.btn.BackgroundTransparency = on and 0.86 or 1
-				o.btn.TextColor3 = on and C.ink or Color3.fromRGB(198, 204, 232)
+				o.btn.TextColor3 = on and C.ink or Color3.fromRGB(214, 219, 240)
+				o.dot.BackgroundTransparency = on and 0 or 1
+				o.dotLine.Transparency = on and 0.35 or 0.55
 			end
 			setOpen(false)
 			setVal(scope, key, opt)
@@ -1551,51 +1576,52 @@ local function multiRow(item, scope)
 	for i, opt in ipairs(item.options) do
 		local b = new("TextButton", {
 			LayoutOrder = i,
-			Size = UDim2.new(1, 0, 0, 24),
-			BackgroundColor3 = C.acc,
-			BackgroundTransparency = picked[opt] and 0.86 or 1,
+			Size = UDim2.new(1, 0, 0, 34),
+			BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+			BackgroundTransparency = 1,
 			Text = opt,
 			Font = Enum.Font.Gotham,
-			TextSize = 9,
-			TextColor3 = picked[opt] and C.ink or Color3.fromRGB(198, 204, 232),
+			TextSize = 11,
+			TextColor3 = C.ink,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			AutoButtonColor = false,
 			ZIndex = 27,
 			Parent = holder,
 		})
-		corner(b, 0.18)
-		new("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 26), Parent = b })
+		new("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 34), Parent = b })
+		if i < #item.options then
+			new("Frame", {
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0.5, 0, 1, 0),
+				Size = UDim2.new(1, -16, 0, 1),
+				BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+				BackgroundTransparency = 0.92,
+				BorderSizePixel = 0,
+				ZIndex = 28,
+				Parent = b,
+			})
+		end
+
 		local mark = new("Frame", {
 			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -8, 0.5, 0),
-			Size = UDim2.fromOffset(11, 11),
-			BackgroundColor3 = C.acc,
+			Position = UDim2.new(1, -12, 0.5, 0),
+			Size = UDim2.fromOffset(15, 15),
+			BackgroundColor3 = Color3.fromRGB(196, 181, 253),
 			BackgroundTransparency = picked[opt] and 0 or 1,
 			BorderSizePixel = 0,
 			ZIndex = 28,
 			Parent = b,
 		})
-		corner(mark, 0.34)
-		stroke(mark, Color3.fromRGB(255, 255, 255), 1, picked[opt] and 0.45 or 0.85)
-		local core = new("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(5, 5),
-			BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-			BorderSizePixel = 0,
-			Visible = picked[opt] and true or false,
-			ZIndex = 29,
-			Parent = mark,
-		})
-		corner(core, 0.5)
+		corner(mark, 0.28)
+		local markLine = stroke(mark, picked[opt] and Color3.fromRGB(196, 181, 253) or Color3.fromRGB(190, 200, 240), 1, picked[opt] and 0.35 or 0.55)
 		b.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseMovement then
-				tween(b, 0.12, { BackgroundTransparency = picked[opt] and 0.78 or 0.9 })
+				tween(b, 0.12, { BackgroundTransparency = 0.94 })
 			end
 		end)
 		b.InputEnded:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseMovement then
-				tween(b, 0.12, { BackgroundTransparency = picked[opt] and 0.86 or 1 })
+				tween(b, 0.12, { BackgroundTransparency = 1 })
 			end
 		end)
 		b.MouseButton1Click:Connect(function()
@@ -1605,10 +1631,10 @@ local function multiRow(item, scope)
 				picked[opt] = true
 			end
 			local on = picked[opt] and true or false
-			b.BackgroundTransparency = on and 0.86 or 1
-			b.TextColor3 = on and C.ink or Color3.fromRGB(198, 204, 232)
 			mark.BackgroundTransparency = on and 0 or 1
-			core.Visible = on
+			mark.BackgroundColor3 = Color3.fromRGB(196, 181, 253)
+			markLine.Color = on and Color3.fromRGB(196, 181, 253) or Color3.fromRGB(190, 200, 240)
+			markLine.Transparency = on and 0.35 or 0.55
 			refresh()
 			setVal(scope, key, listPicked())
 			if item.callback then
@@ -2045,6 +2071,8 @@ function restoreUI()
 	tween(winScale, 0.38, { Scale = (state.zoom or 1) * (state.fit or 1) }, Enum.EasingStyle.Back)
 end
 
+local layoutPos = { stage = nil, status = nil, panel = nil, panelOpen = nil, panelClosed = nil }
+
 function relayout()
 	local vp = workspace.CurrentCamera.ViewportSize
 	local ww, wh
@@ -2094,11 +2122,12 @@ function relayout()
 		view.stageH = hasStatus and math.min(avail, math.max(112, leftW + 20)) or avail
 		local leftTop = 8
 		stage.Size = UDim2.fromOffset(leftW - 4, view.stageH)
-		stage.Position = UDim2.fromOffset(2, view.barH + 2 + leftTop)
+		layoutPos.stage = UDim2.fromOffset(2, view.barH + 2 + leftTop)
 		statusBox.Size = UDim2.fromOffset(leftW - 4, math.max(view.statusH, 1))
-		statusBox.Position = UDim2.fromOffset(2, view.barH + 2 + leftTop + view.stageH + 2)
+		layoutPos.status = UDim2.fromOffset(2, view.barH + 2 + leftTop + view.stageH + 2)
 		panel.Size = UDim2.fromOffset(ww - leftW - 4, body)
-		panel.Position = UDim2.fromOffset(leftW + 2, view.barH + 2)
+		layoutPos.panelOpen = UDim2.fromOffset(leftW + 2, view.barH + 2)
+		layoutPos.panelClosed = UDim2.fromOffset(view.w + 20, view.barH + 2)
 		statusTag.Visible = true
 		statusRule.Visible = true
 		statusLive.Visible = true
@@ -2108,16 +2137,24 @@ function relayout()
 		view.statusH = hasStatus and math.clamp(26 + #statDefs * 20, 44, math.floor(body * 0.34)) or 0
 		view.stageH = math.floor(body * (hasStatus and 0.42 or 0.56))
 		stage.Size = UDim2.fromOffset(ww - 8, view.stageH)
-		stage.Position = UDim2.fromOffset(4, view.barH + 2)
+		layoutPos.stage = UDim2.fromOffset(4, view.barH + 2)
 		statusBox.Size = UDim2.fromOffset(ww - 8, math.max(view.statusH, 1))
-		statusBox.Position = UDim2.fromOffset(4, view.barH + 2 + view.stageH + 2)
+		layoutPos.status = UDim2.fromOffset(4, view.barH + 2 + view.stageH + 2)
 		panel.Size = UDim2.fromOffset(ww - 8, body - view.stageH - view.statusH - 8)
-		panel.Position = UDim2.fromOffset(4, view.barH + view.stageH + view.statusH + 6)
+		layoutPos.panelOpen = UDim2.fromOffset(4, view.barH + view.stageH + view.statusH + 6)
+		layoutPos.panelClosed = UDim2.fromOffset(4, view.h + 20)
 		statusTag.Visible = false
 		statusRule.Visible = false
 		statusLive.Visible = false
 		statGrid.Position = UDim2.fromOffset(9, 7)
 		statGrid.Size = UDim2.new(1, -18, 1, -14)
+	end
+
+	layoutPos.panel = state.open and layoutPos.panelOpen or layoutPos.panelClosed
+	if not state.introHold then
+		stage.Position = layoutPos.stage
+		statusBox.Position = layoutPos.status
+		panel.Position = layoutPos.panel
 	end
 
 	layoutStats()
@@ -2992,6 +3029,7 @@ for _, p in ipairs(planets) do
 	end
 end
 
+state.introHold = true
 local startStage = stage.Position
 local startStatus = statusBox.Position
 local startPanel = panel.Position
@@ -3015,15 +3053,15 @@ task.spawn(function()
 	glowB.Visible = true
 	glowA.Position = win.Position
 	glowB.Position = win.Position
-	tween(winScale, 0.44, { Scale = 1 }, Enum.EasingStyle.Back)
+	tween(winScale, 0.44, { Scale = (state.zoom or 1) * (state.fit or 1) }, Enum.EasingStyle.Back)
 	task.wait(0.15)
-	tween(stage, 0.42, { Position = startStage }, Enum.EasingStyle.Quint)
+	tween(stage, 0.42, { Position = layoutPos.stage or startStage }, Enum.EasingStyle.Quint)
 	tween(stageScale, 0.42, { Scale = 1 }, Enum.EasingStyle.Back)
 	task.wait(0.06)
-	tween(statusBox, 0.42, { Position = startStatus }, Enum.EasingStyle.Quint)
+	tween(statusBox, 0.42, { Position = layoutPos.status or startStatus }, Enum.EasingStyle.Quint)
 	tween(statusScale, 0.42, { Scale = 1 }, Enum.EasingStyle.Back)
 	task.wait(0.04)
-	tween(panel, 0.42, { Position = startPanel }, Enum.EasingStyle.Quint)
+	tween(panel, 0.42, { Position = layoutPos.panel or startPanel }, Enum.EasingStyle.Quint)
 	tween(panelScale, 0.42, { Scale = 1 }, Enum.EasingStyle.Back)
 	task.wait(0.12)
 	for i, p in ipairs(planets) do
@@ -3032,6 +3070,8 @@ task.spawn(function()
 		end)
 	end
 	task.wait(0.42)
+	state.introHold = false
+	relayout()
 	buildList(state.tab)
 	task.wait(0.1)
 	for _, p in ipairs(planets) do
