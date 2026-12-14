@@ -2009,7 +2009,7 @@ function minimizeUI()
 	tween(win, 0.24, { BackgroundTransparency = 1 })
 	task.wait(0.24)
 	win.Visible = false
-	winScale.Scale = state.zoom or 1
+	winScale.Scale = (state.zoom or 1) * (state.fit or 1)
 	win.BackgroundTransparency = 0.2
 end
 
@@ -2027,8 +2027,8 @@ function restoreUI()
 	state.savedPos = nil
 	relayout()
 	local vp = workspace.CurrentCamera.ViewportSize
-	local hw = win.Size.X.Offset * 0.5
-	local hh = win.Size.Y.Offset * 0.5
+	local hw = win.Size.X.Offset * 0.5 * (state.fit or 1)
+	local hh = win.Size.Y.Offset * 0.5 * (state.fit or 1)
 	local tx = cx
 	local ty = cy
 	if keep and state.miniMoved < 12 then
@@ -2042,31 +2042,32 @@ function restoreUI()
 	state.savedPos = win.Position
 	win.Visible = true
 	winScale.Scale = 0.05
-	tween(winScale, 0.38, { Scale = state.zoom or 1 }, Enum.EasingStyle.Back)
+	tween(winScale, 0.38, { Scale = (state.zoom or 1) * (state.fit or 1) }, Enum.EasingStyle.Back)
 end
 
 function relayout()
 	local vp = workspace.CurrentCamera.ViewportSize
-	local maxW = math.max(240, math.floor(vp.X - 12))
-	local maxH = math.max(180, math.floor(vp.Y - 12))
 	local ww, wh
 	if state.customW and state.customH then
-		ww = math.floor(math.clamp(state.customW, 240, maxW))
-		wh = math.floor(math.clamp(state.customH, 180, maxH))
+		ww = math.floor(math.clamp(state.customW, 240, 1600))
+		wh = math.floor(math.clamp(state.customH, 180, 1200))
 	else
 		ww = math.floor(math.min(vp.X * 0.92, 640))
 		wh = math.floor(math.min(vp.Y * 0.88, 540))
 	end
-	ww = math.floor(math.clamp(ww, 240, maxW))
-	wh = math.floor(math.clamp(wh, 180, maxH))
+	ww = math.min(ww, math.max(280, math.floor(vp.X - 40)))
+	wh = math.min(wh, math.max(240, math.floor(vp.Y - 56)))
+	local fit = math.min(1, (vp.X - 12) / math.max(ww, 1), (vp.Y - 12) / math.max(wh, 1))
+	state.fit = fit
+	winScale.Scale = (state.zoom or 1) * fit
 	state.wide = vp.X >= MIN_WIDE and ww >= 420
 	view.w = ww
 	view.h = wh
 	view.barH = 36
 	win.Size = UDim2.fromOffset(ww, wh)
 	if not state.min then
-		local hw = math.floor(ww * 0.5)
-		local hh = math.floor(wh * 0.5)
+		local hw = math.floor(ww * fit * 0.5)
+		local hh = math.floor(wh * fit * 0.5)
 		local px = math.floor(vp.X * 0.5)
 		local py = math.floor(vp.Y * 0.5)
 		if state.savedPos then
@@ -2088,13 +2089,14 @@ function relayout()
 	statusBox.Visible = hasStatus
 
 	if state.wide then
-		view.statusH = hasStatus and math.clamp(18 + #statDefs * 22 + 10, 58, math.floor(body * 0.62)) or 0
-		view.statusH = math.min(view.statusH, math.max(body - 96, 40))
-		view.stageH = body - view.statusH
+		view.statusH = hasStatus and math.clamp(18 + #statDefs * 22 + 10, 58, math.floor(body * 0.42)) or 0
+		local avail = body - view.statusH
+		view.stageH = hasStatus and math.min(avail, math.max(112, leftW + 20)) or avail
+		local leftTop = 8
 		stage.Size = UDim2.fromOffset(leftW - 4, view.stageH)
-		stage.Position = UDim2.fromOffset(2, view.barH + 2)
+		stage.Position = UDim2.fromOffset(2, view.barH + 2 + leftTop)
 		statusBox.Size = UDim2.fromOffset(leftW - 4, math.max(view.statusH, 1))
-		statusBox.Position = UDim2.fromOffset(2, view.barH + 2 + view.stageH)
+		statusBox.Position = UDim2.fromOffset(2, view.barH + 2 + leftTop + view.stageH + 2)
 		panel.Size = UDim2.fromOffset(ww - leftW - 4, body)
 		panel.Position = UDim2.fromOffset(leftW + 2, view.barH + 2)
 		statusTag.Visible = true
@@ -2690,8 +2692,12 @@ end
 
 function WinAPI:SetZoom(z)
 	state.zoom = math.clamp(tonumber(z) or 1, 0.5, 2)
-	winScale.Scale = state.zoom
+	winScale.Scale = state.zoom * (state.fit or 1)
 	return state.zoom
+end
+
+function WinAPI:GetScale()
+	return winScale.Scale
 end
 
 function WinAPI:SetVisible(b)
@@ -2921,6 +2927,7 @@ Orbital.GetTab = function(n) return windowObj:GetTab(n) end
 Orbital.Select = function(n) return windowObj:Select(n) end
 Orbital.ResetSize = function() return windowObj:ResetSize() end
 Orbital.GetZoom = function() return windowObj:GetZoom() end
+Orbital.GetScale = function() return windowObj:GetScale() end
 Orbital.GetPosition = function() return windowObj:GetPosition() end
 Orbital.Center = function() return windowObj:Center() end
 Orbital.Minimize = function() return windowObj:Minimize() end
