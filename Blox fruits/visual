@@ -1,0 +1,824 @@
+-- by trieu not vinh okey
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
+local P = Players.LocalPlayer
+if not P then return end
+local Env = (type(getgenv) == "function" and getgenv()) or _G
+if type(Env.__BaconUnlockAll) == "table" and type(Env.__BaconUnlockAll.Stop) == "function" then pcall(Env.__BaconUnlockAll.Stop) end
+local CFG = {}
+for _, src in ipairs({ Env.BaconUnlockConfig, Env.BaconProfileConfig }) do
+    if type(src) == "table" then for k, v in pairs(src) do CFG[k] = v end end
+end
+local S = { Alive = true, Enabled = false, Applying = false, Applied = false, Writer = nil, WN = "none", FH = 0, TH = 0, PH = 0, FakeTitle = CFG.FakeTitle, FakeColor = CFG.FakeTitleColor, Mode = CFG.ShowcaseMode or "replace" }
+Env.__BaconUnlockAllState = S
+local function log(x) print("[BACON-PROFILE] " .. tostring(x)) end
+local function notify(title, text)
+    if CFG.Notify == false then return end
+    pcall(function() StarterGui:SetCore("SendNotification", { Title = tostring(title), Text = tostring(text), Duration = 5 }) end)
+end
+local C = {
+{"+1 Fruit Storage","Redeemable",235},{"+100 FightingStyle Mastery","Redeemable",1566},{"+100 Fruit Mastery","Redeemable",1558},{"+100 Gun Mastery","Redeemable",1550},{"+100 Sword Mastery","Redeemable",1542},
+{"+150 FightingStyle Mastery","Redeemable",1567},{"+150 Fruit Mastery","Redeemable",1559},{"+150 Gun Mastery","Redeemable",1551},{"+150 Sword Mastery","Redeemable",1543},{"+200 FightingStyle Mastery","Redeemable",1568},
+{"+200 Fruit Mastery","Redeemable",1560},{"+200 Gun Mastery","Redeemable",1552},{"+200 Sword Mastery","Redeemable",1544},{"+250 FightingStyle Mastery","Redeemable",1569},{"+250 Fruit Mastery","Redeemable",1561},
+{"+250 Gun Mastery","Redeemable",1553},{"+250 Sword Mastery","Redeemable",1545},{"+300 FightingStyle Mastery","Redeemable",1570},{"+300 Fruit Mastery","Redeemable",1562},{"+300 Gun Mastery","Redeemable",1554},
+{"+300 Sword Mastery","Redeemable",1546},{"+350 FightingStyle Mastery","Redeemable",1571},{"+350 Fruit Mastery","Redeemable",1563},{"+350 Gun Mastery","Redeemable",1555},{"+350 Sword Mastery","Redeemable",1547},
+{"+400 FightingStyle Mastery","Redeemable",1572},{"+400 Fruit Mastery","Redeemable",1564},{"+400 Gun Mastery","Redeemable",1556},{"+400 Sword Mastery","Redeemable",1548},{"+50 FightingStyle Mastery","Redeemable",1565},
+{"+50 Fruit Mastery","Redeemable",1557},{"+50 Gun Mastery","Redeemable",1549},{"+50 Sword Mastery","Redeemable",1541},{"1.5M Money","Redeemable",313},{"1.8M Money","Redeemable",317},
+{"1000 Simulation Data","Redeemable",936},{"10000 Simulation Data","Redeemable",939},{"10K Fragments","Redeemable",309},{"10K Money","Redeemable",311},{"135K Money","Redeemable",308},
+{"150K Money","Redeemable",319},{"16K Fragments","Redeemable",320},{"2.1K Fragments","Redeemable",307},{"200 Simulation Data","Redeemable",935},{"20K Money","Redeemable",1530},
+{"2700 Simulation Data","Redeemable",937},{"2x Boss Drops","Redeemable",244},{"2x EXP (1 hour)","Redeemable",390},{"2x EXP (12 hours)","Redeemable",391},{"2x EXP (15 mins.)","Redeemable",394},
+{"2x EXP (24 hours)","Redeemable",393},{"2x EXP (6 hours)","Redeemable",392},{"2x Mastery","Redeemable",234},{"2x Money","Redeemable",242},{"300K Money","Redeemable",314},
+{"305K Money","Redeemable",324},{"30K Money","Redeemable",316},{"3M Money","Redeemable",327},{"3x Mythical Scrolls","Redeemable",397},{"4.5K Fragments","Redeemable",310},
+{"405K Money","Redeemable",326},{"500 Fragments","Redeemable",315},{"500K Money","Redeemable",323},{"50b Party Hat","Accessory",1303},{"50K Money","Redeemable",318},
+{"5x Legendary Scrolls","Redeemable",395},{"6000 Simulation Data","Redeemable",938},{"600K Money","Redeemable",321},{"60K Money","Redeemable",325},{"810K Money","Redeemable",312},
+{"900K Money","Redeemable",322},{"_Black Leg","Tool",1118},{"Absolute Zero","Redeemable",972},{"Absolute Zero","Skin",288},{"Abyss Tamer","Title",808},
+{"Abyssal Bait","Bait",867},{"Ace Squad","Title",681},{"Acidum Rifle","Moveset",1157},{"Admin Holiday Gift","Tool",1279},{"Admin Rod","Rod",1337},
+{"Admiral","Title",657},{"Advanced Combat","Moveset",1580},{"Aggro Elixir","Potion",1304},{"Agility","Ability",1153},{"Air Jump","Ability",1457},
+{"Alucard Fragment","Material",578},{"amaterasu","Tool",1175},{"Amber Trout","Fish",425},{"Ancient Flame","Title",645},{"Angel","Race",1464},
+{"Angel Wings","Material",567},{"Angelfish","Fish",413},{"Angler","Fish",435},{"Apex Predator","Title",771},{"Apple","Tool",1205},
+{"Aquamarine","Redeemable",966},{"Aquamarine","Skin",282},{"Aquamarine Sunken Chest","Tool",1502},{"Arcsteel Magnet","PhysicalMoveset",1525},{"arena kamui","Tool",1235},
+{"Aura","Ability",1445},{"AURASKINdefault","Skin",1446},{"Aurora Sky","ProfileBackground",1481},{"Awakened One","Title",660},{"Awakening","Tool",1237},
+{"Azura Bomb","PhysicalMoveset",512},{"Azure Ember","Material",595},{"Azure Marlin","Fish",431},{"Azure Sunken Chest","Tool",1501},{"Banana","Tool",1211},
+{"Bandanna (Black)","Accessory",1218},{"Bandanna (Green)","Accessory",1219},{"Bandanna (Red)","Accessory",1220},{"Barracuda","Fish",441},{"Basic Bait","Bait",859},
+{"Bazooka","Moveset",1133},{"Beach","ProfileBackground",1585},{"Beach","ProfileFullArt",1491},{"Bear Ears","Accessory",1229},{"Beast Hunter","Title",743},
+{"Berserker","Title",644},{"Berserkers Elixir","Potion",1305},{"Beyond Death","Title",751},{"Beyond the Sea","Title",727},{"Big Head Elixir","Potion",1327},
+{"Big Money Reward","Redeemable",1492},{"Big News","Title",679},{"Bisento","Moveset",1099},{"Bizarre Revolver","Moveset",1199},{"black blast","Tool",1166},
+{"Black Cape","Accessory",1125},{"Black Leg","Moveset",1456},{"black meteors","Tool",1172},{"black nuke","Tool",1164},{"black pillar","Tool",1163},
+{"Black Spikey Coat","Accessory",1160},{"Blade-Blade","Moveset",31},{"Blade-Blade","PhysicalMoveset",1399},{"BLADESKINdefault","Skin",1539},{"BLADESKINlime","Skin",1540},
+{"Blaze Ember","Material",587},{"Blessed One","Title",736},{"Blessed Scroll","Scroll",854},{"Blizzard-Blizzard","Moveset",184},{"Blizzard-Blizzard","PhysicalMoveset",1416},
+{"Bloodfrost Bundle","Redeemable",1070},{"BloodmoonChromaticDragon","Redeemable",990},{"Blue Icicle Berry","Material",593},{"Blue Jeans","Redeemable",943},{"Blue Jeans","Skin",259},
+{"Blue Spikey Coat","Accessory",1182},{"Bomb-Bomb","Moveset",25},{"Bomb-Bomb","PhysicalMoveset",1397},{"BOMBSKINazura","Skin",529},{"BOMBSKINcelebration","Skin",536},
+{"BOMBSKINdefault","Skin",527},{"BOMBSKINnuclear","Skin",506},{"BOMBSKINthermite","Skin",528},{"Bones","Material",572},{"Bounty Hunter","Title",653},
+{"BRATSKINdefault","Skin",1483},{"BRATSKINslayer","Redeemable",1487},{"BRATSKINslayer","Skin",1484},{"Brazillian Warrior","Title",813},{"Bread Chaser","Title",675},
+{"Bright Yellow","Redeemable",959},{"Bright Yellow","Skin",275},{"Bringer of Doom","Title",778},{"Broken Heart","Title",728},{"Bronze Trophy","Tool",1450},
+{"Buddha-Buddha","Moveset",14},{"Buddha-Buddha","PhysicalMoveset",1393},{"Buddy Sword","Moveset",1232},{"Bullfish","Fish",428},{"Burning Leg","Title",759},
+{"Cactus Petal","Tool",1581},{"Candy","Material",591},{"Candy Concoction","Potion",1328},{"Candy Corn","Material",832},{"Candy Egg","Material",1074},
+{"Candyfish","Fish",411},{"Cannon","Moveset",1114},{"Canvander","Moveset",1201},{"Carnivore Bait","Bait",864},{"Carp","Fish",414},
+{"Catfish","Fish",412},{"Celebration Bomb","PhysicalMoveset",539},{"Celestial","ProfileBackground",1474},{"Celestial Aura","Redeemable",1035},{"Celestial Aura","Skin",852},
+{"Celestial Helmet","Accessory",1293},{"Celestial Pain","PhysicalMoveset",498},{"Celestial Swordsman","Title",793},{"Celestial Token","Material",580},{"Celestial-Celestial","Moveset",603},
+{"Celestial-Celestial","PhysicalMoveset",1428},{"Cell Block Key","Tool",1587},{"Change Race","Redeemable",243},{"Choppa","Accessory",1140},{"Christmas Spirit","Title",788},
+{"Class S","Title",1586},{"Clownfish","Fish",423},{"Coat","Accessory",1120},{"Coldblooded","Title",770},{"Colossal God","Title",672},
+{"Colossal Shrimp","Fish",446},{"Combat","Moveset",1113},{"Common Scroll","Scroll",855},{"Confetti","Material",592},{"Conjured Cocoa","Material",599},
+{"Control Override","ProfileBackground",1477},{"Control-Control","Moveset",95},{"Control-Control","PhysicalMoveset",1409},{"Cool Shades","Accessory",1127},{"Coral Crown","Accessory",1578},
+{"Core Brain","Tool",1197},{"Coven Witch Hat","Accessory",1335},{"Crab","Fish",444},{"Cracked Egg Helmet","Accessory",1388},{"Creation-Creation","Moveset",402},
+{"Creation-Creation","PhysicalMoveset",1426},{"Cup","Tool",1123},{"Cupid's Coat","Accessory",1249},{"Cupid's Top Hat","Accessory",1386},{"Cursed Dual Katana","Moveset",1239},
+{"Cursed Scroll","Scroll",853},{"Cutlass","Moveset",1112},{"Cyborg","Race",1466},{"D.S. Coat","Accessory",1135},{"Dark Blade","Moveset",1250},
+{"Dark Blade","Redeemable",255},{"Dark Coat","Accessory",1148},{"Dark Dagger","Moveset",1224},{"Dark Fragment","Material",598},{"Dark Lord","Title",668},
+{"Dark-Dark","Moveset",20},{"Dark-Dark","PhysicalMoveset",1395},{"DARKBLADESKINdefault","Skin",1437},{"DARKBLADESKINslayer","Skin",1438},{"Death King","Title",801},
+{"Death Step","Moveset",1184},{"Deepglow Oarfish","Fish",433},{"Deepsea Octopus","Fish",526},{"Deepsea Squid","Fish",520},{"Default","ProfileBackground",1470},
+{"Demon Eye","Title",1503},{"Demon Mode","Title",792},{"Demonic Wisp","Material",601},{"Desert Prince","Title",673},{"Developer","ProfileBackground",1473},
+{"Diamond Sunken Chest","Tool",1497},{"Diamond Trophy","Tool",1454},{"Diamond-Diamond","Moveset",208},{"Diamond-Diamond","PhysicalMoveset",1421},{"DIAMONDSKINblue","Skin",452},
+{"DIAMONDSKINgreen","Skin",456},{"DIAMONDSKINpoudretteite","Skin",472},{"DIAMONDSKINred","Skin",455},{"DIAMONDSKINtopaz","Skin",473},{"Dino Hood","Accessory",1274},
+{"Dinosaur Bones","Material",585},{"Discounted Permanent Dragon","Redeemable",236},{"Disguise Elixir","Potion",1329},{"Disguiser","Tool",1575},{"Divine Art","Moveset",1262},
+{"Divine Cloak","Accessory",1294},{"Divine Portal","PhysicalMoveset",1048},{"Doge","ProfileBackground",1488},{"Doge","ProfileFullArt",1489},{"Doge","Redeemable",1490},
+{"DogHouseGacha26","Redeemable",1485},{"Dojo Belt (Black)","Accessory",1265},{"Dojo Belt (Blue)","Accessory",1267},{"Dojo Belt (Green)","Accessory",1268},{"Dojo Belt (Orange)","Accessory",1269},
+{"Dojo Belt (Purple)","Accessory",1272},{"Dojo Belt (Red)","Accessory",1266},{"Dojo Belt (White)","Accessory",1271},{"Dojo Belt (Yellow)","Accessory",1270},{"Don Axiore Familia","Title",684},
+{"Dough Commander","Title",804},{"Dough King","Title",805},{"Dough-Dough","Moveset",188},{"Dough-Dough","PhysicalMoveset",1417},{"Draco","Race",1467},
+{"Draconic Incandescence of the Vermillion Firmament","Tool",1248},{"Dracula","Title",707},{"Dragon","Redeemable",963},{"Dragon","Skin",279},{"Dragon (East)-Dragon (East)","Moveset",1436},
+{"Dragon (East)-Dragon (East)","PhysicalMoveset",885},{"Dragon (West)-Dragon (West)","Moveset",1435},{"Dragon (West)-Dragon (West)","PhysicalMoveset",884},{"Dragon Claw","Moveset",1144},{"Dragon Egg","Material",565},
+{"Dragon Egg","Tool",1276},{"Dragon Koi","Fish",447},{"Dragon Mantle","Accessory",1259},{"Dragon Scale","Material",584},{"Dragon Talon","Moveset",1225},
+{"Dragon Talon Prodigy","Title",812},{"Dragon Token (East)","Redeemable",843},{"Dragon Token (Physical)","Redeemable",841},{"Dragon Token (Tradable)","Redeemable",240},{"Dragon Token (West)","Redeemable",842},
+{"Dragon Trident","Moveset",1192},{"Dragon-Dragon","Moveset",254},{"Dragon-Dragon","PhysicalMoveset",1447},{"Dragonborn","Title",758},{"Dragonheart","Moveset",1264},
+{"Dragonstorm","Moveset",1277},{"Dual Flintlock","Moveset",1102},{"Dual Katana","Moveset",1111},{"Dual-Headed Blade","Moveset",1117},{"Eagle-Eagle","Moveset",400},
+{"Eagle-Eagle","PhysicalMoveset",1425},{"EastDragBodyArmor","Equipment",1442},{"EastDragCrown","Equipment",1443},{"EastDragSaddle","Equipment",1444},{"Easter Bunny Cape","Accessory",1387},
+{"Easter Chalice","Tool",1469},{"Easter Tapestry","ProfileBackground",1480},{"Easter2026Bundle","Redeemable",1076},{"EclipseChromaticDragon","Redeemable",987},{"Ectoplasm","Material",571},
+{"El Combo God","Title",690},{"El Krazy Editor","Title",693},{"Elder Wyrm","Title",637},{"Electric Claw","Moveset",1198},{"Electric Wing","Material",552},
+{"Electro","Moveset",1129},{"Elf Hat","Accessory",1187},{"Ember Dragon (West)","PhysicalMoveset",1047},{"EmberChromaticDragon","Redeemable",989},{"Emerald Diamond","PhysicalMoveset",471},
+{"emon Eye","Title",774},{"Emperor of the Sea","Title",655},{"Empress of the Sea","Title",656},{"Empty Vessel","Title",697},{"Empyrean (Kitsune)-Empyrean (Kitsune)","Moveset",1433},
+{"Empyrean (Kitsune)-Empyrean (Kitsune)","PhysicalMoveset",1041},{"Endless Fantasy","Title",692},{"Energy Core","Tool",1196},{"Enlightened One","Title",659},{"Epic Bait","Bait",861},
+{"Equal to the Heavens","Title",737},{"ESTDSKINblack","Redeemable",947},{"ESTDSKINblack","Skin",263},{"ESTDSKINbloodmoon","Skin",273},{"ESTDSKINblue","Redeemable",967},
+{"ESTDSKINblue","Skin",283},{"ESTDSKINeclipse","Skin",281},{"ESTDSKINember","Skin",264},{"ESTDSKINemerald","Redeemable",984},{"ESTDSKINemerald","Skin",300},
+{"ESTDSKINfrostbite","Redeemable",974},{"ESTDSKINfrostbite","Skin",290},{"ESTDSKINgreen","Skin",272},{"ESTDSKINorange","Redeemable",981},{"ESTDSKINorange","Skin",297},
+{"ESTDSKINphoenixsky","Skin",274},{"ESTDSKINpurple","Redeemable",975},{"ESTDSKINpurple","Skin",291},{"ESTDSKINred","Redeemable",985},{"ESTDSKINred","Skin",301},
+{"ESTDSKINvioletnight","Skin",299},{"ESTDSKINyellow","Redeemable",951},{"ESTDSKINyellow","Skin",267},{"FALCSKINbluesky","Redeemable",997},{"FALCSKINbluesky","Skin",410},
+{"FALCSKINeagle","Skin",406},{"FALCSKINfalcon","Redeemable",995},{"FALCSKINfalcon","Skin",408},{"FALCSKINglacier","Skin",499},{"FALCSKINgoldmoss","Redeemable",992},
+{"FALCSKINgoldmoss","Skin",405},{"FALCSKINmatrix","Skin",497},{"FALCSKINocreamsicle","Redeemable",996},{"FALCSKINocreamsicle","Skin",409},{"FALCSKINparrot","Redeemable",991},
+{"FALCSKINparrot","Skin",404},{"FALCSKINrequiem","Skin",501},{"FALCSKINvelvet","Redeemable",994},{"FALCSKINvelvet","Skin",407},{"Fall Sunken Chest","Tool",1500},
+{"Fallen Hero","Title",700},{"Fast Boats","Redeemable",245},{"Feathered Visage","Accessory",1307},{"Fiend (Yeti)-Fiend (Yeti)","Moveset",1434},{"Fiend (Yeti)-Fiend (Yeti)","PhysicalMoveset",1060},
+{"FIENDSKINsealed","Skin",1532},{"Fiery Rose","Redeemable",946},{"Fiery Rose","Skin",262},{"Final Hero","Title",798},{"Fire Essence","Tool",1227},
+{"Fire Feather","Material",569},{"Fire Flower","Material",583},{"Fish Kebab","Consumable",1308},{"Fish Tail","Material",548},{"Fish Wrangler","Title",1514},
+{"Fisherman","Title",1505},{"Fishing Rod","Rod",1297},{"Fishing Trophy","Tool",1295},{"Fishman Karate","Moveset",1134},{"Fist of Darkness","Tool",1188},
+{"Fist of Death","Title",724},{"Flail","Moveset",1169},{"Flame Fist","Title",663},{"Flame-Flame","Moveset",18},{"Flame-Flame","PhysicalMoveset",1394},
+{"Flash Step","Ability",1460},{"Flatfish","Fish",415},{"Fleet Admiral","Title",658},{"Flintlock","Moveset",1110},{"Flower 1","Tool",1149},
+{"Flower 2","Tool",1150},{"Flower 3","Tool",1151},{"Fool's Gold","Material",597},{"Forbidden One","Title",746},{"Fortune Elixir","Potion",1309},
+{"Fox Lamp","Moveset",1258},{"Fox Spirit Bundle","Redeemable",1038},{"Fragment Sunken Chest","Tool",1498},{"Fragments Elixir","Potion",1310},{"Frostjaw","Fish",426},
+{"Frosty Helmet","Accessory",1383},{"Frozen Bait","Bait",862},{"Fruit Bowl","Tool",1213},{"Fruit Box","Redeemable",248},{"Fruit Notifier","Redeemable",233},
+{"Frustration Pain","PhysicalMoveset",492},{"Full Moon","ProfileBackground",1475},{"Full Power","Title",638},{"GachaData","Redeemable",531},{"Galaxy Empyrean Kitsune","PhysicalMoveset",1042},
+{"GamepassBundle","Redeemable",1075},{"Gas-Gas","Moveset",220},{"Gas-Gas","PhysicalMoveset",1422},{"gate","Tool",1174},{"Gate Potion","Potion",1311},
+{"Genesis","Title",650},{"Ghost-Ghost","Moveset",158},{"Ghost-Ghost","PhysicalMoveset",1412},{"Ghostfish","Fish",420},{"GHOSTSKINdefault","Skin",1535},
+{"GHOSTSKINred","Skin",1536},{"Ghoul","Race",1465},{"Ghoul Mask","Accessory",1178},{"Gingerbread Sturgeon","Fish",889},{"Glacier Eagle","PhysicalMoveset",496},
+{"Gliderfish","Fish",437},{"God Blade","Title",725},{"God's Chalice","Tool",1208},{"Godhuman","Moveset",1240},{"Godly Rods","Title",1509},
+{"Godspeed","Title",639},{"Gold Rod","Rod",1298},{"Gold Sunken Chest","Tool",1496},{"Gold Trophy","Tool",1452},{"Golden Carp","Fish",513},
+{"Golden Sunhat","Accessory",1230},{"Goldfish","Fish",419},{"Good Bait","Bait",860},{"Grappling Hook","Tool",1583},{"Gravelhead Shark","Fish",427},
+{"Gravity Blade","Moveset",1141},{"Gravity-Gravity","Moveset",54},{"Gravity-Gravity","PhysicalMoveset",1405},{"GRAVITYSKINdefault","Skin",1533},{"GRAVITYSKINheavenly","Skin",1534},
+{"Green Lightning","PhysicalMoveset",462},{"Green Lizard","Redeemable",964},{"Green Lizard","Skin",280},{"Green Toad Berry","Material",577},{"Grounded","Title",1512},
+{"Grouper","Fish",422},{"Gunpowder","Material",573},{"Hacker","ProfileBackground",1472},{"Hacker Aura","Redeemable",1097},{"Hacker Aura","Skin",1096},
+{"Hakaishin","Title",780},{"Hallow Essence","Tool",1228},{"Hallow Scythe","Moveset",1226},{"Halloween 2025 Bundle","Redeemable",819},{"Halloween Tapestry","ProfileBackground",1476},
+{"Headband (Black)","Accessory",1286},{"Headband (Blue)","Accessory",1292},{"Headband (Green)","Accessory",1287},{"Headband (Orange)","Accessory",1289},{"Headband (Purple)","Accessory",1288},
+{"Headband (Red)","Accessory",1285},{"Headband (White)","Accessory",1291},{"Headband (Yellow)","Accessory",1290},{"Heart Shades","Accessory",1247},{"Heartbreak","ProfileBackground",1479},
+{"Hearts","Material",590},{"Heat Wave","Redeemable",954},{"Heat Wave","Skin",270},{"heaven kamui","Tool",1236},{"Heavenly Blood","Ability",1155},
+{"Heavenly Devil","Title",749},{"Heavenly Gravity","PhysicalMoveset",1523},{"Heavyweight Fishing Champion","Title",1504},{"Heightened Senses","Ability",1179},{"Hell Hound","Title",642},
+{"Hellfire Torch","Tool",1180},{"Heorua Family","Title",686},{"Hermit Crab","Fish",516},{"Hidden Key","Tool",1104},{"Hidden Power","Title",748},
+{"His Majesty","Title",648},{"Holiday Bundle 2025","Redeemable",1036},{"Holiday Cloak","Accessory",1245},{"Holiday Gift","Tool",1282},{"HolidayEssentials24","Redeemable",340},
+{"Holy Crown","Accessory",1231},{"Holy Torch","Tool",1209},{"Human","Race",1461},{"Human Weapon","Title",773},{"Hunter Cape (Black)","Accessory",1217},
+{"Hunter Cape (Green)","Accessory",1216},{"Hunter Cape (Red)","Accessory",1215},{"I Was There","Title",1589},{"Ice-Ice","Moveset",13},{"Ice-Ice","PhysicalMoveset",1392},
+{"Immortal Being","Title",711},{"Innovator","Title",676},{"Instinct","Ability",1458},{"Instinct V2","Ability",1459},{"Invisibility Potion","Potion",1312},
+{"Iron Mace","Moveset",1107},{"Iron Man","Title",701},{"Jack of All Trades","Title",709},{"Jack of all Trades","Title",1511},{"Jack-O-Fish","Fish",827},
+{"Jaw Shield","Accessory",1207},{"Jellyfish","Fish",518},{"Jester Clownfish","Fish",828},{"Justice Seeker","Title",696},{"Kabucha","Moveset",1159},
+{"kamui","Tool",1173},{"Katana","Moveset",1106},{"Kelp Bait","Bait",863},{"Kelp Bass","Fish",442},{"Key","Tool",1241},
+{"Kind-Hearted","Title",753},{"King Sniper","Title",726},{"Kitsune","Redeemable",950},{"Kitsune","Skin",266},{"Kitsune Mask","Accessory",1260},
+{"Kitsune Ribbon","Accessory",1261},{"Kitsune-Kitsune","Moveset",221},{"Kitsune-Kitsune","PhysicalMoveset",1423},{"KITSUNEMUTKitsune","Mutation",1043},{"KITSUNEMUTKyukon","Mutation",1044},
+{"KITSUNEMUTKyukon","Redeemable",1054},{"Kitt Katt","Title",688},{"Koko","Moveset",1170},{"KYUKONSKINcrimson","Skin",1045},{"KYUKONSKINgalaxy","Skin",1046},
+{"Last Hope","Title",730},{"Last Resort","Ability",1152},{"Lava Bomb Elixir","Potion",1330},{"Lava Potion","Potion",1313},{"Lavish Living","Title",755},
+{"Leafy Trout","Fish",430},{"Leather","Material",594},{"Legendary Holiday Gift","Tool",1280},{"Legendary Scroll","Redeemable",398},{"Legendary Scroll","Scroll",857},
+{"LegendaryBoxS2","Redeemable",253},{"LegendaryBoxS3","Redeemable",835},{"LegendaryBoxS4","Redeemable",1591},{"LegendaryEasterGift26","Redeemable",1078},{"Lei","Accessory",1223},
+{"Levi","Fish",439},{"Leviathan","Title",647},{"Leviathan Crown","Accessory",1254},{"Leviathan Heart","Material",570},{"Leviathan Scale","Material",561},
+{"Leviathan Shield","Accessory",1257},{"Liberator of the Sky","Title",811},{"Library Key","Tool",1242},{"Light Pink","Redeemable",968},{"Light Pink","Skin",284},
+{"Light-Light","Moveset",80},{"Light-Light","PhysicalMoveset",1407},{"Lightning Bolt","Material",1588},{"Lightning-Lightning","Moveset",448},{"Lightning-Lightning","PhysicalMoveset",1427},
+{"LIGHTNINGSKINblue","Skin",461},{"LIGHTNINGSKINgreen","Skin",465},{"LIGHTNINGSKINpurple","Skin",464},{"LIGHTNINGSKINred","Skin",537},{"LIGHTNINGSKINyellow","Skin",451},
+{"Lime Blade","PhysicalMoveset",1526},{"Loco Verde","Title",789},{"Lonely Reaper","Title",784},{"Longsword","Moveset",1143},{"Loot Seeker","Potion",1314},
+{"Love-Love","Moveset",86},{"Love-Love","PhysicalMoveset",1408},{"Love2-Love2","Tool",1200},{"Lover","ProfileBackground",1478},{"Luck of the Draw","Title",766},
+{"Lumo Whale","Fish",525},{"Mad Scientist","Title",703},{"Mafia Gang","Title",685},{"Magic Slayer","Title",687},{"Magma Blaster","Moveset",1130},
+{"Magma Ore","Material",581},{"Magma-Magma","Moveset",8},{"Magma-Magma","PhysicalMoveset",1391},{"Magnet Token","Material",1574},{"Magnet-Magnet","Moveset",1515},
+{"Magnet-Magnet","PhysicalMoveset",1516},{"MAGNETSKINarksteel","Skin",1538},{"MAGNETSKINdefault","Skin",1537},{"Main Character","Title",797},{"Mammoth-Mammoth","Moveset",191},
+{"Mammoth-Mammoth","PhysicalMoveset",1418},{"Marine Cap","Accessory",1138},{"Master Fisherman","Title",1507},{"Master Trophy","Tool",1455},{"Materials Elixir","Potion",1315},
+{"Matrix Eagle","PhysicalMoveset",502},{"Medium Money Reward","Redeemable",1493},{"Meme-Meme","Moveset",1098},{"Meme-Meme","PhysicalMoveset",1431},{"Meteorite","Material",586},
+{"Microchip","Tool",1167},{"Midnight Blade","Moveset",1177},{"Mini Tusk","Material",560},{"Mirror Fractal","Material",555},{"Molten Trout","Fish",436},
+{"Monk Potion","Potion",1316},{"Monster Magnet","Material",596},{"Monster Mash Elixir","Potion",1331},{"Moonstone","Material",564},{"Mossback","Fish",424},
+{"Musket","Moveset",1103},{"Musketeer Hat","Accessory",1221},{"Mutant Tooth","Material",588},{"MysteryBoxS2","Redeemable",252},{"MysteryBoxS3","Redeemable",837},
+{"MysteryBoxS4","Redeemable",1593},{"Mystic Droplet","Material",551},{"Mythical Holiday Gift","Tool",1283},{"Mythical Scroll","Redeemable",396},{"Mythical Scroll","Scroll",858},
+{"Mythical Sunken Chest","Tool",1590},{"MythicalBoxS2","Redeemable",249},{"MythicalBoxS3","Redeemable",836},{"MythicalBoxS4","Redeemable",1592},{"Nakama Forever","Title",691},
+{"Nautical Bane","Title",809},{"Night Owl","Title",756},{"Night's Edge","Title",752},{"Nightmare Catcher","Material",558},{"Nightwalker","Title",649},
+{"Nuclear Bomb","PhysicalMoveset",508},{"Officially a Noob","Title",682},{"Old Dragon Egg","Tool",1176},{"Oni","ProfileBackground",1471},{"Oni Aura","Redeemable",1034},
+{"Oni Aura","Skin",851},{"Oni Helmet","Accessory",1302},{"Oni Soul","Potion",1317},{"Oni Token","Material",553},{"Oni-Oni","Moveset",604},
+{"Oni-Oni","PhysicalMoveset",1429},{"Orange Berry","Material",575},{"Orange Portal","PhysicalMoveset",463},{"Orange Soda","Redeemable",944},{"Orange Soda","Skin",260},
+{"Oroshi","Moveset",1146},{"Over Heaven","Title",661},{"Over Hell","Title",662},{"Pain-Pain","Moveset",57},{"Pain-Pain","PhysicalMoveset",1406},
+{"PAINSKINcelestial","Skin",500},{"PAINSKINdeepblue","Skin",474},{"PAINSKINdefault","Skin",480},{"PAINSKINorange","Skin",489},{"PAINSKINred","Skin",490},
+{"PAINSKINsuperspirit","Skin",538},{"Pale Scarf","Accessory",1234},{"Parrotfish","Fish",429},{"Party Hat","Accessory",1246},{"Peppermint Fish","Fish",890},
+{"Peppermint Helmet","Accessory",1338},{"Perfect Being","Title",641},{"Permanent Blade-Blade","Redeemable",350},{"Permanent Blizzard-Blizzard","Redeemable",352},{"Permanent Bomb-Bomb","Redeemable",344},
+{"Permanent Buddha-Buddha","Redeemable",372},{"Permanent Celestial-Celestial","Redeemable",605},{"Permanent Control-Control","Redeemable",358},{"Permanent Creation-Creation","Redeemable",403},{"Permanent Dark-Dark","Redeemable",371},
+{"Permanent Diamond-Diamond","Redeemable",351},{"Permanent Dough-Dough","Redeemable",373},{"Permanent Dragon (East)-Dragon (East)","Redeemable",355},{"Permanent Dragon (West)-Dragon (West)","Redeemable",356},{"Permanent Dragon Token","Redeemable",844},
+{"Permanent Dragon-Dragon","Redeemable",399},{"Permanent Eagle-Eagle","Redeemable",401},{"Permanent Flame-Flame","Redeemable",347},{"Permanent Gas-Gas","Redeemable",363},{"Permanent Ghost-Ghost","Redeemable",341},
+{"Permanent Gravity-Gravity","Redeemable",365},{"Permanent Ice-Ice","Redeemable",359},{"Permanent Kitsune-Kitsune","Redeemable",374},{"Permanent Light-Light","Redeemable",345},{"Permanent Lightning-Lightning","Redeemable",449},
+{"Permanent Love-Love","Redeemable",342},{"Permanent Magma-Magma","Redeemable",349},{"Permanent Magnet-Magnet","Redeemable",1517},{"Permanent Mammoth-Mammoth","Redeemable",354},{"Permanent Oni-Oni","Redeemable",606},
+{"Permanent Pain-Pain","Redeemable",361},{"Permanent Phoenix-Phoenix","Redeemable",370},{"Permanent Portal-Portal","Redeemable",368},{"Permanent Quake-Quake","Redeemable",366},{"Permanent Rocket-Rocket","Redeemable",357},
+{"Permanent Rubber-Rubber","Redeemable",369},{"Permanent Sand-Sand","Redeemable",353},{"Permanent Shadow-Shadow","Redeemable",367},{"Permanent Smoke-Smoke","Redeemable",379},{"Permanent Sound-Sound","Redeemable",346},
+{"Permanent Spider-Spider","Redeemable",380},{"Permanent Spike-Spike","Redeemable",378},{"Permanent Spin-Spin","Redeemable",360},{"Permanent Spirit-Spirit","Redeemable",383},{"Permanent Spring-Spring","Redeemable",381},
+{"Permanent T-Rex-T-Rex","Redeemable",375},{"Permanent Tiger-Tiger","Redeemable",834},{"Permanent Venom-Venom","Redeemable",348},{"Permanent Yeti-Yeti","Redeemable",343},{"Phoenix-Phoenix","Moveset",43},
+{"Phoenix-Phoenix","PhysicalMoveset",1401},{"PhoenixSkyChromaticDragon","Redeemable",986},{"Physical Rocket Fruit","Redeemable",384},{"Pilot Helmet","Accessory",1222},{"Pineapple","Tool",1212},
+{"Pink Coat","Accessory",1121},{"Pink Pig Berry","Material",576},{"Pink Portal","PhysicalMoveset",458},{"Pipe","Moveset",1116},{"Pirate Hunter","Title",652},
+{"Pirate King","Title",786},{"Plastic Control-Control","Material",1083},{"Plastic Dough-Dough","Material",1087},{"Plastic Dragon (East)-Dragon (East)","Material",1094},{"Plastic Dragon (West)-Dragon (West)","Material",1093},
+{"Plastic Gas-Gas","Material",1090},{"Plastic Gravity-Gravity","Material",1081},{"Plastic Kitsune-Kitsune","Material",1091},{"Plastic Mammoth-Mammoth","Material",1088},{"Plastic Shadow-Shadow","Material",1085},
+{"Plastic Spirit-Spirit","Material",1086},{"Plastic T-Rex-T-Rex","Material",1089},{"Plastic Tiger-Tiger","Material",1082},{"Plastic Venom-Venom","Material",1084},{"Plastic Yeti-Yeti","Material",1092},
+{"Platinum Trophy","Tool",1453},{"Plump Purple","Redeemable",949},{"Plump Purple","Skin",265},{"Pole (1st Form)","Moveset",1132},{"Pole (2nd Form)","Moveset",1193},
+{"Portal-Portal","Moveset",170},{"Portal-Portal","PhysicalMoveset",1414},{"PORTALSKINblue","Skin",466},{"PORTALSKINdivine","Skin",1049},{"PORTALSKINorange","Skin",457},
+{"PORTALSKINpink","Skin",453},{"PremiumBoxS2","Redeemable",251},{"PremiumBoxS3","Redeemable",838},{"PremiumBoxS4","Redeemable",1594},{"Pretty Helmet","Accessory",1206},
+{"Primordial Guardian","Title",651},{"Primordial Reign","Ability",1263},{"Pufferfish","Fish",440},{"Pumpkin Mask","Accessory",1336},{"Pumpkin Potion","Potion",1332},
+{"Pure Red","Redeemable",971},{"Pure Red","Skin",287},{"Purple Jelly Berry","Material",562},{"Purple Lightning","PhysicalMoveset",460},{"Pygglor, Devourer of Worlds","Title",678},
+{"Quake-Quake","Moveset",3},{"Quake-Quake","PhysicalMoveset",1389},{"Rabbit","Race",1462},{"Radioactive Material","Material",600},{"Raging Demon","Title",768},
+{"Raid Boss","Title",790},{"Rainbow Saviour","Redeemable",969},{"Rainbow Saviour","Skin",285},{"Raiton","Title",794},{"Rare Artifact","Tool",1156},
+{"Rare Holiday Gift","Tool",1281},{"Rare Scroll","Scroll",856},{"RareBoxS2","Redeemable",247},{"RareBoxS3","Redeemable",839},{"RareBoxS4","Redeemable",1595},
+{"RareEasterGift26","Redeemable",1077},{"Realm Creator","Title",779},{"Red Cherry Berry","Material",557},{"Red Ghost","PhysicalMoveset",1524},{"Red Key","Tool",1243},
+{"Red Lightning","PhysicalMoveset",540},{"Red Ribbon","Accessory",1384},{"Red Spikey Coat","Accessory",1181},{"red_legion","Title",695},{"Redfin","Fish",416},
+{"Refined Slingshot","Moveset",1101},{"Refreshing Drink","Tool",1582},{"Refund Points","Redeemable",241},{"Reindeer Bullfish","Fish",887},{"Relic","Tool",1189},
+{"Rengoku","Moveset",1185},{"Requiem Eagle","PhysicalMoveset",495},{"Respawn Bosses","Redeemable",237},{"Ring of Carving I","Accessory",1339},{"Ring of Carving II","Accessory",1350},
+{"Ring of Carving III","Accessory",1361},{"Ring of Carving IV","Accessory",1372},{"Ring of Essence I","Accessory",1340},{"Ring of Essence II","Accessory",1351},{"Ring of Essence III","Accessory",1362},
+{"Ring of Essence IV","Accessory",1373},{"Ring of Might I","Accessory",1341},{"Ring of Might II","Accessory",1352},{"Ring of Might III","Accessory",1363},{"Ring of Might IV","Accessory",1374},
+{"Ring of Renewal I","Accessory",1347},{"Ring of Renewal II","Accessory",1358},{"Ring of Renewal III","Accessory",1369},{"Ring of Renewal IV","Accessory",1380},{"Ring of Spirit I","Accessory",1343},
+{"Ring of Spirit II","Accessory",1354},{"Ring of Spirit III","Accessory",1365},{"Ring of Spirit IV","Accessory",1376},{"Ring of Steelheart I","Accessory",1349},{"Ring of Steelheart II","Accessory",1360},
+{"Ring of Steelheart III","Accessory",1371},{"Ring of Steelheart IV","Accessory",1382},{"Ring of Striking I","Accessory",1344},{"Ring of Striking II","Accessory",1355},{"Ring of Striking III","Accessory",1366},
+{"Ring of Striking IV","Accessory",1377},{"Ring of the Arcanist I","Accessory",1346},{"Ring of the Arcanist II","Accessory",1357},{"Ring of the Arcanist III","Accessory",1368},{"Ring of the Arcanist IV","Accessory",1379},
+{"Ring of the Outlaw I","Accessory",1342},{"Ring of the Outlaw II","Accessory",1353},{"Ring of the Outlaw III","Accessory",1364},{"Ring of the Outlaw IV","Accessory",1375},{"Ring of the Vanguard I","Accessory",1345},
+{"Ring of the Vanguard II","Accessory",1356},{"Ring of the Vanguard III","Accessory",1367},{"Ring of the Vanguard IV","Accessory",1378},{"Ring of Twin Blades I","Accessory",1348},{"Ring of Twin Blades II","Accessory",1359},
+{"Ring of Twin Blades III","Accessory",1370},{"Ring of Twin Blades IV","Accessory",1381},{"rip kamui","Tool",1191},{"rip_family","Title",694},{"Risk Taker","Title",765},
+{"Rock Dweller","Fish",438},{"Rocket-Rocket","Moveset",4},{"Rocket-Rocket","PhysicalMoveset",1390},{"Rogue-Rogue","Tool",1165},{"Romantic Bouquet","Accessory",1385},
+{"Rose Quartz Diamond","PhysicalMoveset",470},{"Royal Nimbus","Accessory",1531},{"Rubber-Rubber","Moveset",24},{"Rubber-Rubber","PhysicalMoveset",1396},{"Ruby Diamond","PhysicalMoveset",468},
+{"Ruler of Night","Title",783},{"Rusted Key","Tool",1597},{"Saber","Moveset",1109},{"Sacred Warrior","Title",634},{"Sadness Pain","PhysicalMoveset",479},
+{"Saishi","Moveset",1145},{"Saltwater Salmon","Fish",418},{"Samurai","Title",761},{"Sand Bass","Fish",434},{"Sand-Sand","Moveset",53},
+{"Sand-Sand","PhysicalMoveset",1404},{"Sanguine Art","Moveset",1108},{"Sanguine Cloak","Accessory",1448},{"Santa Hat","Accessory",1186},{"Scrap Metal","Material",566},
+{"Sea Monster","Title",633},{"Sea Sturgeon","Fish",421},{"Seahorse","Fish",445},{"Sealed Fiend","PhysicalMoveset",1522},{"Serpent Slayer","Title",807},
+{"Shadow Sovereign","Title",795},{"Shadow-Shadow","Moveset",163},{"Shadow-Shadow","PhysicalMoveset",1413},{"Shark","Race",1463},{"Shark (Corrupted)","Rod",1334},
+{"Shark Anchor","Moveset",1252},{"Shark Cape","Accessory",1577},{"Shark Glasses","Accessory",1579},{"Shark Rod","Rod",1299},{"Shark Saw","Moveset",1105},
+{"Shark Tooth","Material",589},{"Shark Tooth Necklace","Accessory",1256},{"Sharkman","Title",760},{"Sharkman Karate","Moveset",1194},{"Shell (Celestial)","Rod",1296},
+{"Shell Rod","Rod",1300},{"Shinigami","Title",802},{"Ship Destroyer","Title",715},{"Shizu","Moveset",1142},{"Silver Key","Material",1573},
+{"Silver Sunken Chest","Tool",1495},{"Silver Trophy","Tool",1451},{"Simulation Data","Material",886},{"Skeleton","Title",799},{"Skull Guitar","Moveset",1238},
+{"Slayer of God","Title",781},{"Slimy Green","Redeemable",980},{"Slimy Green","Skin",296},{"Slingshot","Moveset",1253},{"Small Money Reward","Redeemable",1494},
+{"Smoke-Smoke","Moveset",32},{"Smoke-Smoke","PhysicalMoveset",1400},{"Snow White","Redeemable",961},{"Snow White","Skin",277},{"Snowman Marlin","Fish",888},
+{"Soggy Boot","Fish",868},{"Soul Cane","Moveset",1128},{"Sound-Sound","Moveset",193},{"Sound-Sound","PhysicalMoveset",1419},{"Special Microchip","Tool",1168},
+{"Spicy Bait","Bait",866},{"Spider-Spider","Moveset",48},{"Spider-Spider","PhysicalMoveset",1403},{"Spike-Spike","Moveset",26},{"Spike-Spike","PhysicalMoveset",1398},
+{"Spikey Trident","Moveset",1233},{"Spin-Spin","Moveset",128},{"Spin-Spin","PhysicalMoveset",1411},{"Spirit-Spirit","Moveset",181},{"Spirit-Spirit","PhysicalMoveset",1415},
+{"Spring-Spring","Moveset",46},{"Spring-Spring","PhysicalMoveset",1402},{"Starfish (Blue)","Fish",521},{"Starfish (Green)","Fish",522},{"Starfish (Pink)","Fish",523},
+{"Starfish (Purple)","Fish",517},{"Starfish (Red)","Fish",524},{"Starfish (Yellow)","Fish",514},{"Sugar Rush","Title",787},{"Summer Sunken Chest","Tool",1499},
+{"Summer Token","Material",563},{"SummerWeek2Gacha","Redeemable",532},{"SummerWeek3Gacha","Redeemable",533},{"SummerWeek4Gacha","Redeemable",534},{"SummerWeek5Gacha","Redeemable",535},
+{"Summon Sea Beast","Tool",1158},{"Super Fruit Box","Redeemable",250},{"Super Spirit Pain","PhysicalMoveset",541},{"Superhuman","Moveset",1162},{"Suspicious Growth Potion","Potion",1333},
+{"Swamp Lurker","Fish",515},{"Swan Glasses","Accessory",1147},{"SwanTool","Tool",1468},{"Sweet Bait","Bait",865},{"Sweet Chalice","Tool",1195},
+{"Swordsman Hat","Accessory",1126},{"T-Rex Skull","Accessory",1275},{"T-Rex-T-Rex","Moveset",204},{"T-Rex-T-Rex","PhysicalMoveset",1420},{"Tailed Beast","Title",810},
+{"Team JC","Title",689},{"tensei","Tool",1183},{"Terror Eyes","Material",582},{"Terror Jaw","Accessory",1255},{"Terrorbones","Fish",831},
+{"Terrorbringer","Title",806},{"Terrorfish","Fish",432},{"Tesla Ball","Tool",1584},{"TestTool","Tool",1251},{"Tetraminos","Material",568},
+{"The Adventurer","Title",717},{"The Beast","Title",744},{"The Champion","Title",733},{"The Chosen One","Title",796},{"The Collector","Title",741},
+{"The Conqueror","Title",729},{"The Cursed One","Title",750},{"The Cyborg","Title",636},{"The Debugger","Title",1508},{"The Devil's Luck","Title",803},
+{"The Dog","Title",714},{"The Enhancer","Title",776},{"The Executioner","Title",763},{"The Explorer","Title",716},{"The First Light","Title",667},
+{"The Flash","Title",732},{"The Ghost","Title",782},{"The Ghoul","Title",635},{"The Glorious","Title",721},{"The Grandfather","Title",708},
+{"The Hurricane","Title",775},{"The Ice King","Title",665},{"The Ice Queen","Title",664},{"The Killer","Title",772},{"The Kraken","Title",754},
+{"The Lost Soul","Title",745},{"The Mad King","Title",712},{"The Master","Title",722},{"The Mastermind","Title",713},{"The Mercenary","Title",718},
+{"The Most Wanted","Title",785},{"The Phoenix","Title",674},{"The Pioneer","Title",720},{"The Professor","Title",704},{"The Protagonist","Title",769},
+{"The Real Deal","Title",791},{"The Red Dog","Title",671},{"The Rich","Title",738},{"The Richest in the World","Title",740},{"The Shadow","Title",705},
+{"The Silent","Title",762},{"The Spider","Title",669},{"The Stalker","Title",764},{"The Strongest One","Title",666},{"The Supersonic","Title",731},
+{"The Sword Of The Brat","Moveset",1482},{"The Sword Of The Brat","Redeemable",1486},{"The Swordsman","Title",742},{"The Toxic","Title",735},{"The Troll","Title",747},
+{"The Undefeated One","Title",710},{"The Unleashed","Title",631},{"The Unlucky","Title",698},{"The Vampire","Title",706},{"The Vanquished","Title",699},
+{"The Viking","Title",719},{"Thermite Bomb","PhysicalMoveset",511},{"Thunder God","Title",670},{"Thunderbolt","Title",646},{"Tide Warrior","Title",734},
+{"Tidegill","Fish",417},{"Tiger-Tiger","Moveset",833},{"Tiger-Tiger","PhysicalMoveset",1430},{"TIGERMUTTiger","Mutation",816},{"TIGERMUTWerewolf","Mutation",815},
+{"TIGERMUTWerewolf","Redeemable",1030},{"TIGERSKINwerewolf","Skin",818},{"Tomoe Ring","Accessory",1124},{"Top Hat","Accessory",1137},{"Topaz Diamond","PhysicalMoveset",469},
+{"Torch","Tool",1122},{"Torment Pain","PhysicalMoveset",491},{"Treasure Catcher","Title",1510},{"Treasure Map","Tool",1576},{"Treasure Rod","Rod",1301},
+{"Trident","Moveset",1131},{"Triple Dark Blade","Moveset",1190},{"Triple Katana","Moveset",1100},{"True Egglord","Title",1073},{"true egglord","Title",1506},
+{"True Heart","Title",777},{"True Triple Katana","Moveset",1161},{"Tuna","Fish",443},{"Turtle","Fish",519},{"Tushita","Moveset",1203},
+{"Twin Hooks","Moveset",1204},{"Ultimate Bundle 2025","Redeemable",1037},{"ULTIMATEBUNDLE24","Redeemable",339},{"Ultra Instinct","Title",702},{"Unbreakable Will","Title",723},
+{"Uncommon Holiday Gift","Tool",1284},{"UncommonBoxS2","Redeemable",246},{"UncommonBoxS3","Redeemable",840},{"UncommonBoxS4","Redeemable",1596},{"Undead Lord","Title",800},
+{"Unlimited Money","Title",739},{"Unmatched Speed","Title",632},{"Unstoppable Force","Title",767},{"Usoap's Hat","Accessory",1136},{"Uzoth's Cloak","Accessory",1273},
+{"Valkyrie Helm","Accessory",1214},{"Vampire Fang","Material",559},{"Vampire Squid","Fish",830},{"Vaporwave","ProfileBackground",1527},{"Vaporwave","ProfileFullArt",1528},
+{"Vaporwave","Redeemable",1529},{"Venom Bow","Moveset",1210},{"Venom-Venom","Moveset",127},{"Venom-Venom","PhysicalMoveset",1410},{"VioletNightChromaticDragon","Redeemable",988},
+{"Volcanic Magnet","Material",550},{"Volt Capsule","Material",549},{"War Machine","Title",643},{"Wardens Sword","Moveset",1115},{"Warlord of the Sea","Title",654},
+{"Warrior Helmet","Accessory",1139},{"Warrior of the Sea","Title",640},{"Water Body","Ability",1154},{"Water Gang","Title",683},{"Water Key","Tool",1244},
+{"Water Walking","Ability",1449},{"Wen Lord Toad","Title",677},{"Werewolf (Tiger)-Werewolf (Tiger)","Moveset",1432},{"Werewolf (Tiger)-Werewolf (Tiger)","PhysicalMoveset",814},{"WestDragBodyArmor","Equipment",1439},
+{"WestDragHeadArmor","Equipment",1440},{"WestDragSaddle","Equipment",1441},{"White Cloud Berry","Material",579},{"Wicked Captain","Title",757},{"Winter Sky","Redeemable",976},
+{"Winter Sky","Skin",292},{"WinterCombo24","Redeemable",338},{"Wooden Plank","Material",556},{"WSTDSKINblack","Redeemable",962},{"WSTDSKINblack","Skin",278},
+{"WSTDSKINbloodmoon","Skin",286},{"WSTDSKINblue","Redeemable",953},{"WSTDSKINblue","Skin",269},{"WSTDSKINeclipse","Skin",271},{"WSTDSKINember","Skin",298},
+{"WSTDSKINemerald","Redeemable",940},{"WSTDSKINemerald","Skin",256},{"WSTDSKINfrostbite","Redeemable",945},{"WSTDSKINfrostbite","Skin",261},{"WSTDSKINgreen","Skin",289},
+{"WSTDSKINorange","Redeemable",979},{"WSTDSKINorange","Skin",295},{"WSTDSKINphoenixsky","Skin",268},{"WSTDSKINpurple","Redeemable",977},{"WSTDSKINpurple","Skin",293},
+{"WSTDSKINred","Redeemable",978},{"WSTDSKINred","Skin",294},{"WSTDSKINvioletnight","Skin",258},{"WSTDSKINyellow","Redeemable",941},{"WSTDSKINyellow","Skin",257},
+{"Wyvern Helmet","Accessory",1278},{"x1 Chromatic Magnet 2026 Box","Redeemable",1518},{"x1 Premium Holiday 2025 Box","Redeemable",1050},{"x10 Chromatic Magnet 2026 Box","Redeemable",1520},{"x10 Premium Holiday 2025 Box","Redeemable",1052},
+{"x3 Chromatic Magnet 2026 Box","Redeemable",1519},{"x3 Premium Holiday 2025 Box","Redeemable",1051},{"x50 Chromatic Magnet 2026 Box","Redeemable",1521},{"Yama","Moveset",1202},{"Yellow Lightning","PhysicalMoveset",450},
+{"Yellow Star Berry","Material",554},{"Yellow Sunshine","Redeemable",960},{"Yellow Sunshine","Skin",276},{"Yeti Fur","Material",574},{"Yeti-Yeti","Moveset",229},
+{"Yeti-Yeti","PhysicalMoveset",1424},{"YETIMUTFiend","Mutation",1061},{"YETIMUTFiend","Redeemable",1066},{"YETIMUTYeti","Mutation",1062},{"YETISKINfiend","Skin",1063},
+{"YouTuber","Title",680},{"Youtuber","Title",1513},{"Zebra Cap","Accessory",1171},{"Zombie Bass","Fish",829}
+}
+local DEF = CFG.Showcase
+if DEF == nil then
+    DEF = {
+        { "Kitsune-Kitsune", "PhysicalMoveset" }, { "Dragon-Dragon", "PhysicalMoveset" },
+        { "Permanent Kitsune-Kitsune", "Redeemable" }, { "Dark Blade", "Redeemable" },
+        { "Fruit Notifier", "Redeemable" }, { "Cursed Dual Katana", "Moveset" },
+    }
+end
+local R, SHOW = {}, nil
+local M = {}
+local function mod(key, parts)
+    if M[key] ~= nil then return M[key] or nil end
+    local node = RS
+    for _, part in ipairs(parts) do
+        node = node and node:FindFirstChild(part)
+        if not node then break end
+    end
+    if not node or not node:IsA("ModuleScript") then M[key] = false; return nil end
+    local ok, result = pcall(require, node)
+    M[key] = ok and result or false
+    return M[key] or nil
+end
+local function unw(value)
+    local kind = type(value)
+    if kind ~= "table" and kind ~= "userdata" then return value end
+    local isOkFn, nullableFn, unwrapFn = false, false, false
+    pcall(function()
+        isOkFn = type(value.isOk) == "function"
+        nullableFn = type(value.asNullable) == "function"
+        unwrapFn = type(value.unwrap) == "function"
+    end)
+    if isOkFn then
+        local out
+        if pcall(function() if value:isOk() then out = value:unwrap() end end) then return out end
+        return nil
+    end
+    if nullableFn then
+        local out
+        if pcall(function() out = value:asNullable() end) then return out end
+        return nil
+    end
+    if unwrapFn then
+        local out
+        if pcall(function() out = value:unwrap() end) and out ~= nil then return out end
+    end
+    return value
+end
+local function canon(value)
+    if value == nil then return nil end
+    local text
+    pcall(function() text = tostring(value) end)
+    if type(text) == "string" then
+        local key = string.match(text, 'StorageKey="([^"]+)"')
+        if key then return "K" .. key end
+        local num = string.match(text, "ItemId=(%d+)")
+        if num then return "I" .. num end
+    end
+    local out
+    pcall(function()
+        if type(value.StorageKey) == "string" then out = "K" .. value.StorageKey
+        elseif type(value.Id) == "number" then out = "I" .. value.Id end
+    end)
+    return out or text
+end
+local function findVal(node, wanted, depth, seen)
+    if type(node) ~= "table" or depth > 3 or seen[node] then return nil end
+    seen[node] = true
+    local direct = rawget(node, wanted)
+    if direct ~= nil then return direct end
+    for _, value in pairs(node) do
+        if type(value) == "table" then
+            local found = findVal(value, wanted, depth + 1, seen)
+            if found ~= nil then return found end
+        end
+    end
+    return nil
+end
+local function resolve(i)
+    if R[i] then return R[i] end
+    local e = C[i]
+    local rec = { Name = e[1], Type = e[2], Num = e[3] }
+    R[i] = rec
+    local im = mod("ItemId", { "Economy", "ItemId" })
+    local cm = mod("ItemConfig", { "ItemConfig" })
+    local id
+    if im and type(im.getId) == "function" then
+        local ok, result = pcall(im.getId, e[1], e[2])
+        if ok then id = unw(result) end
+    end
+    if id == nil and im and type(im.getDataFromId) == "function" and type(im.getId) == "function" then
+        local ok, result = pcall(im.getDataFromId, e[3])
+        local data = ok and unw(result) or nil
+        if type(data) == "table" and type(data.StorageKey) == "string" then
+            local ok2, result2 = pcall(im.getId, data.StorageKey, e[2])
+            if ok2 then id = unw(result2) end
+        end
+    end
+    rec.Id = id
+    rec.Text = canon(id)
+    if id ~= nil and cm and type(cm.match) == "function" then
+        local ok, matched = pcall(cm.match, id)
+        local config = ok and unw(matched) or nil
+        if type(config) == "table" then
+            rec.Config = config
+            if type(config.Index) == "table" then rec.Key = config.Index.StorageKey end
+            if rec.Key then rec.Text = "K" .. tostring(rec.Key) end
+        end
+    end
+    return rec
+end
+local function findEntry(name, typ)
+    for i, e in ipairs(C) do
+        if e[1] == name and (typ == nil or e[2] == typ) then return i end
+    end
+    return nil
+end
+local function prepShow()
+    if SHOW or DEF == false then return SHOW end
+    SHOW = {}
+    if type(DEF) ~= "table" then return SHOW end
+    for _, d in ipairs(DEF) do
+        local idx
+        if type(d) == "table" then idx = findEntry(d[1], d[2])
+        elseif type(d) == "string" then idx = findEntry(d, nil)
+        elseif type(d) == "number" then
+            for i, e in ipairs(C) do if e[3] == d then idx = i; break end end
+        end
+        if idx then
+            local rec = resolve(idx)
+            if rec.Config and rec.Rarity == nil then rec.Rarity = findVal(rec.Config, "Rarity", 0, {}) end
+            table.insert(SHOW, rec)
+        end
+        if #SHOW >= 6 then break end
+    end
+    return SHOW
+end
+local function repKeys()
+    return mod("Rep", { "ItemReplicationService" }), mod("Keys", { "ItemReplicationService", "KEYS" })
+end
+local function readPresent(key)
+    local set = {}
+    local rep = repKeys()
+    if not rep or rep.IsInitialized ~= true or type(rep.GetItems) ~= "function" then return set end
+    local ok, records = pcall(rep.GetItems, rep, key)
+    if not ok or type(records) ~= "table" then return set end
+    local cm = mod("ItemConfig", { "ItemConfig" })
+    for _, record in pairs(records) do
+        if type(record) == "table" and record.ItemId ~= nil then
+            local text = canon(record.ItemId)
+            if text then set[text] = true end
+            if (not text or (string.sub(text, 1, 1) ~= "K" and string.sub(text, 1, 1) ~= "I")) and cm and type(cm.match) == "function" then
+                local ok, matched = pcall(cm.match, record.ItemId)
+                local config = ok and unw(matched) or nil
+                if type(config) == "table" and type(config.Index) == "table" and config.Index.StorageKey then
+                    set["K" .. tostring(config.Index.StorageKey)] = true
+                end
+            end
+        end
+    end
+    return set
+end
+local function fakeUid(rec, numeric)
+    if numeric then
+        local sum = 980000000
+        for i = 1, #rec.Name do sum += string.byte(rec.Name, i) * i end
+        return sum
+    end
+    return "BaconFake_" .. rec.Type .. "_" .. string.gsub(rec.Name, "[^%w%-]", "_")
+end
+local function probe()
+    local waited = 0
+    while S.Alive and waited < 20 do
+        local rep = repKeys()
+        if rep and rep.IsInitialized == true then break end
+        waited += 1
+        task.wait(0.5)
+    end
+    local rep, keys = repKeys()
+    if not rep or not keys then log("writer: replication modules missing"); return false end
+    local util = mod("UtilRep", { "Util", "ItemReplication" })
+    local cache
+    if type(rep.getReplicationCache) == "function" then pcall(function() cache = rep:getReplicationCache(P.UserId) end) end
+    local shapes = {}
+    local function add(name, fn) table.insert(shapes, { name, fn }) end
+    if type(rep.WriteTempItem) == "function" then
+        add("svc(item,key,val)", function(r, k, v) return rep:WriteTempItem(r.Id, k, v) end)
+        add("svc(key,item,val)", function(r, k, v) return rep:WriteTempItem(k, r.Id, v) end)
+        add("svc(item,key,uidS,val)", function(r, k, v) return rep:WriteTempItem(r.Id, k, fakeUid(r, false), v) end)
+        add("svc(item,uidS,key,val)", function(r, k, v) return rep:WriteTempItem(r.Id, fakeUid(r, false), k, v) end)
+        add("svc(key,item,uidS,val)", function(r, k, v) return rep:WriteTempItem(k, r.Id, fakeUid(r, false), v) end)
+        add("svc{table}", function(r, k, v) return rep:WriteTempItem({ ItemId = r.Id, Key = k, Value = v, NetworkedUID = fakeUid(r, false) }) end)
+        add("svc(item,{[key]=val})", function(r, k, v) return rep:WriteTempItem(r.Id, { [k] = v }) end)
+        add("svc(item,uidS,{[k]=v})", function(r, k, v) return rep:WriteTempItem(r.Id, fakeUid(r, false), { [k] = v }) end)
+        add("svc(item,key,uidN,val)", function(r, k, v) return rep:WriteTempItem(r.Id, k, fakeUid(r, true), v) end)
+        add("svc(key,item,uidN,val)", function(r, k, v) return rep:WriteTempItem(k, r.Id, fakeUid(r, true), v) end)
+        add("svcDot(item,key,val)", function(r, k, v) return rep.WriteTempItem(r.Id, k, v) end)
+    end
+    if type(util) == "table" and type(util.writeClient) == "function" then
+        add("util(item,key,val)", function(r, k, v) return util.writeClient(r.Id, k, v) end)
+        add("util:(item,key,val)", function(r, k, v) return util:writeClient(r.Id, k, v) end)
+        add("util(key,item,val)", function(r, k, v) return util.writeClient(k, r.Id, v) end)
+    end
+    if cache and type(cache.Set) == "function" then
+        add("cache(key,item,uidS,val)", function(r, k, v) return cache:Set(k, r.Id, fakeUid(r, false), v) end)
+        add("cache(item,key,val)", function(r, k, v) return cache:Set(r.Id, k, v) end)
+        add("cache(key,item,uidN,val)", function(r, k, v) return cache:Set(k, r.Id, fakeUid(r, true), v) end)
+    end
+    if #shapes == 0 then log("writer: no WriteTempItem/writeClient/cache Set found"); S.WriterFailed = true; return false end
+    local before = readPresent(keys.QUANTITY)
+    local test
+    for pass = 1, 2 do
+        for i, e in ipairs(C) do
+            local rec = R[i]
+            if rec and rec.Id ~= nil and rec.Text and not before[rec.Text] and (pass == 2 or e[2] == "Title") then test = rec; break end
+        end
+        if test then break end
+    end
+    if not test then
+        S.Writer, S.WN = shapes[1][2], shapes[1][1] .. " (unverified)"
+        return true
+    end
+    log("writer: probing on " .. test.Name .. " (" .. #shapes .. " shapes)")
+    for _, shape in ipairs(shapes) do
+        if not S.Alive then return false end
+        pcall(shape[2], test, keys.QUANTITY, 1)
+        task.wait(0.15)
+        if readPresent(keys.QUANTITY)[test.Text] then
+            S.Writer, S.WN = shape[2], shape[1]
+            log("writer OK: " .. shape[1])
+            return true
+        end
+    end
+    S.WriterFailed = true
+    log("writer: probe FAILED all shapes, items layer off (title/profile hooks still on)")
+    return false
+end
+local function put(rec, key, value, present)
+    if key == nil or (rec.Text and present[rec.Text]) then return 0 end
+    return pcall(S.Writer, rec, key, value) and 1 or 0
+end
+local function applyAll(force)
+    if S.Applying or not S.Alive then return end
+    if S.WriterFailed and not force then return end
+    if force then S.WriterFailed = false end
+    S.Applying = true
+    local okAll = pcall(function()
+        local _, keys = repKeys()
+        if not keys then log("apply: KEYS missing"); return end
+        local resolved = 0
+        for i in ipairs(C) do
+            if resolve(i).Id ~= nil then resolved += 1 end
+            if i % 100 == 0 then task.wait() end
+        end
+        if not S.Writer and not probe() then return end
+        local pq = keys.QUANTITY and readPresent(keys.QUANTITY) or {}
+        local po = keys.IS_OWNED and readPresent(keys.IS_OWNED) or {}
+        local pm = (CFG.Mas600 ~= false and keys.MASTERY) and readPresent(keys.MASTERY) or {}
+        local writes = 0
+        for i, e in ipairs(C) do
+            local rec = R[i]
+            if rec and rec.Id ~= nil then
+                writes += put(rec, keys.QUANTITY, 1, pq)
+                writes += put(rec, keys.IS_OWNED, true, po)
+                if CFG.Mas600 ~= false and e[2] == "Moveset" then writes += put(rec, keys.MASTERY, 600, pm) end
+            end
+            if i % 100 == 0 then task.wait() end
+        end
+        prepShow()
+        if writes > 0 or not S.Applied then
+            log(string.format("items: resolved %d/%d, wrote %d fields, writer %s", resolved, #C, writes, S.WN))
+        end
+        S.Applied = true
+    end)
+    if not okAll then log("apply: error, will retry next cycle") end
+    S.Applying = false
+end
+local walk
+walk = function(node, fn, depth, seen, budget)
+    if type(node) ~= "table" or seen[node] or depth > 5 or budget.n <= 0 then return 0 end
+    seen[node] = true
+    budget.n -= 1
+    local hits = fn(node) or 0
+    local count = 0
+    for _, value in pairs(node) do
+        count += 1
+        if count > 900 or budget.n <= 0 then break end
+        if type(value) == "table" then hits += walk(value, fn, depth + 1, seen, budget) end
+    end
+    return hits
+end
+local function scan(root, fn) return walk(root, fn, 0, {}, { n = 500 }) end
+local NO_KEYS = { "HasNoActiveBeliBoost", "HasNoActiveMasteryBoost", "HasNoActiveBossDropsBoost", "HasNoActiveBoatSpeedBoost", "HasNoActiveFruitNotifier", "no2xMoney", "no2xMastery", "no2xBossDrops", "noFastBoats", "noFruitNotifier" }
+local function fruitFn(t)
+    local hits = 0
+    if rawget(t, "HasPermanent") ~= nil or (type(rawget(t, "Name")) == "string" and rawget(t, "OnSale") ~= nil) then
+        pcall(function()
+            if rawget(t, "HasPermanent") ~= nil then t.HasPermanent = true; hits = 1 end
+            if rawget(t, "OnSale") ~= nil then t.OnSale = true end
+            if rawget(t, "Permanent") ~= nil then t.Permanent = true end
+            if rawget(t, "IsOwned") ~= nil then t.IsOwned = true end
+            if type(rawget(t, "Locked")) == "boolean" then t.Locked = false end
+        end)
+    end
+    pcall(function()
+        for _, key in ipairs(NO_KEYS) do
+            if rawget(t, key) == true then t[key] = false end
+        end
+    end)
+    return hits
+end
+local function titleFn(t)
+    local st = Env.__BaconUnlockAllState or S
+    local hits, count, bools = 0, 0, 0
+    for _, value in pairs(t) do
+        count += 1
+        if type(value) == "boolean" then bools += 1 end
+    end
+    pcall(function()
+        for key, value in pairs(t) do
+            if type(key) == "string" and type(value) == "boolean" then
+                local lk = string.lower(key)
+                if lk == "locked" and value == true then t[key] = false; hits += 1
+                elseif value == false and (lk == "unlocked" or lk == "isunlocked" or lk == "owned" or lk == "isowned" or lk == "hastitle" or lk == "has") then t[key] = true; hits += 1
+                elseif value == false and count >= 20 and bools >= 10 and lk ~= "special" and lk ~= "isspecial" and lk ~= "equipped" and lk ~= "current" and lk ~= "active" then t[key] = true; hits += 1 end
+            end
+        end
+        if st.FakeTitle then
+            if type(rawget(t, "CurrentTitle")) == "string" then t.CurrentTitle = st.FakeTitle end
+            if type(rawget(t, "EquippedTitle")) == "string" then t.EquippedTitle = st.FakeTitle end
+            local currentTitle = rawget(t, "CurrentTitle")
+            if type(currentTitle) == "table" then
+                if type(rawget(currentTitle, "Name")) == "string" then currentTitle.Name = st.FakeTitle end
+                if type(rawget(currentTitle, "InternalName")) == "string" then currentTitle.InternalName = st.FakeTitle end
+            end
+        end
+        if st.FakeColor and type(rawget(t, "CurrentTitleColor")) == "string" then t.CurrentTitleColor = st.FakeColor end
+    end)
+    return hits
+end
+local function isProfileTable(t)
+    return rawget(t, "ShowcaseSlot1Id") ~= nil or rawget(t, "ShowcaseSlot1Quantity") ~= nil
+        or (rawget(t, "BackgroundIndex") ~= nil and rawget(t, "StatusId") ~= nil and rawget(t, "TitleText") ~= nil)
+end
+local function setField(t, key, value)
+    if rawget(t, key) == value then return 0 end
+    return pcall(function() t[key] = value end) and 1 or 0
+end
+local function emptySlot(value) return value == nil or value == 0 or value == "" end
+local function profileFn(t)
+    if not isProfileTable(t) then return 0 end
+    local st = Env.__BaconUnlockAllState or S
+    if not st.ProfileLogged then
+        st.ProfileLogged = true
+        log("profile data found: slot1 type=" .. typeof(rawget(t, "ShowcaseSlot1Id")) .. " value=" .. tostring(rawget(t, "ShowcaseSlot1Id")))
+    end
+    local hits = 0
+    local settings = rawget(t, "Settings")
+    if type(settings) == "table" and rawget(settings, "ShowcaseVisible") ~= nil then
+        local current = rawget(settings, "ShowcaseVisible")
+        if type(current) == "string" then hits += setField(settings, "ShowcaseVisible", "Everyone")
+        elseif type(current) == "boolean" then hits += setField(settings, "ShowcaseVisible", true) end
+    end
+    if st.FakeTitle and type(rawget(t, "TitleText")) == "string" then hits += setField(t, "TitleText", st.FakeTitle) end
+    if CFG.FakeProfile == false or st.Mode == "off" then return hits end
+    local show = prepShow()
+    if not show or #show == 0 then return hits end
+    local exemplar
+    for slot = 1, 6 do
+        local value = rawget(t, "ShowcaseSlot" .. slot .. "Id")
+        if not emptySlot(value) then exemplar = value; break end
+    end
+    for slot = 1, 6 do
+        local rec = show[slot]
+        if rec then
+            local idKey = "ShowcaseSlot" .. slot .. "Id"
+            local current = rawget(t, idKey)
+            if st.Mode == "replace" or emptySlot(current) then
+                local value
+                if type(exemplar) == "string" then value = rec.Key or rec.Name
+                elseif type(exemplar) == "table" or type(exemplar) == "userdata" then value = rec.Id or rec.Num
+                else value = rec.Num end
+                hits += setField(t, idKey, value)
+                local qKey = "ShowcaseSlot" .. slot .. "Quantity"
+                if type(rawget(t, qKey)) == "number" then setField(t, qKey, 1) end
+                local rKey = "ShowcaseSlot" .. slot .. "Rarity"
+                if type(rawget(t, rKey)) == "string" and type(rec.Rarity) == "string" then setField(t, rKey, rec.Rarity) end
+            end
+        end
+    end
+    return hits
+end
+local function detectProfileFn(t) return isProfileTable(t) and 1 or 0 end
+local function selfTarget(args)
+    local other = false
+    local function check(value, key, depth)
+        if other or depth > 2 then return end
+        if typeof(value) == "Instance" and value:IsA("Player") and value ~= P then other = true; return end
+        if type(value) == "number" and (key == "UserId" or key == "TargetUserId" or depth == 0) then
+            local found = Players:GetPlayerByUserId(value)
+            if found and found ~= P then other = true end
+            return
+        end
+        if type(value) == "string" then
+            for _, plr in ipairs(Players:GetPlayers()) do
+                if plr ~= P and (value == plr.Name or value == plr.DisplayName) then other = true; return end
+            end
+            return
+        end
+        if type(value) == "table" then
+            for k, v in pairs(value) do check(v, type(k) == "string" and k or nil, depth + 1) end
+        end
+    end
+    for i = 1, args.n do check(args[i], nil, 0) end
+    return not other
+end
+local function grabName(args)
+    for i = 2, args.n do
+        local value = args[i]
+        if type(value) == "string" and value ~= "" then return value end
+        if type(value) == "table" then
+            for _, key in ipairs({ "Name", "InternalName", "Title", "ColorName", "Value" }) do
+                if type(value[key]) == "string" and value[key] ~= "" then return value[key] end
+            end
+        end
+    end
+    return nil
+end
+local function installHook()
+    if Env.__BaconUnlockHookV3 == true then return true end
+    if typeof(hookmetamethod) ~= "function" then log("hook: executor has no hookmetamethod"); return false end
+    local ok = pcall(function()
+        local mt
+        if typeof(getrawmetatable) == "function" then
+            mt = getrawmetatable(game)
+            if typeof(setreadonly) == "function" and mt then setreadonly(mt, false) end
+        end
+        local old
+        local hookFn = function(obj, ...)
+            local st = Env.__BaconUnlockAllState
+            if type(st) ~= "table" or st.Enabled ~= true then return old(obj, ...) end
+            local method = ""
+            if typeof(getnamecallmethod) == "function" then
+                local okMethod, name = pcall(getnamecallmethod)
+                if okMethod and type(name) == "string" then method = string.upper(name) end
+            end
+            local remoteName = ""
+            pcall(function() remoteName = tostring(obj.Name) end)
+            if method == "FIRESERVER" and remoteName == "UpdatePlayerProfileValue" then
+                st.PH += 1
+                return
+            end
+            if method == "INVOKE" and typeof(obj) == "Instance" and obj:IsA("BindableFunction") and string.find(string.lower(remoteName), "playerprofile", 1, true) then
+                local bargs = table.pack(...)
+                local results = table.pack(old(obj, ...))
+                for r = 1, math.min(3, results.n) do
+                    if type(results[r]) == "table" and scan(results[r], detectProfileFn) > 0 and selfTarget(bargs) then
+                        scan(results[r], profileFn)
+                    end
+                end
+                return table.unpack(results, 1, results.n)
+            end
+            if method ~= "INVOKESERVER" then return old(obj, ...) end
+            local args = table.pack(...)
+            local cmd = type(args[1]) == "string" and args[1] or ""
+            if remoteName == "UpdatePlayerProfileValue" then
+                st.PH += 1
+                log("profile update blocked (visual): " .. tostring(args[1]) .. " " .. tostring(args[2]))
+                return true
+            end
+            if cmd == "activateTitle" or cmd == "activateTitleColor" then
+                local picked = grabName(args)
+                if cmd == "activateTitle" and picked then st.FakeTitle = picked end
+                if cmd == "activateTitleColor" and picked then st.FakeColor = picked end
+                st.TH += 1
+                log("fake title equip: " .. cmd .. " = " .. tostring(picked))
+                return true
+            end
+            local results = table.pack(old(obj, ...))
+            for r = 1, math.min(3, results.n) do
+                if type(results[r]) == "table" then
+                    if cmd == "getTitles" then
+                        local hits = scan(results[r], titleFn)
+                        if hits > 0 then st.TH += hits end
+                    end
+                    if scan(results[r], detectProfileFn) > 0 then
+                        if selfTarget(args) then scan(results[r], profileFn) end
+                    else
+                        local hits = scan(results[r], fruitFn)
+                        if hits > 0 then st.FH += hits end
+                    end
+                end
+            end
+            return table.unpack(results, 1, results.n)
+        end
+        if typeof(newcclosure) == "function" then
+            local okWrap, wrapped = pcall(newcclosure, hookFn)
+            if okWrap and wrapped then hookFn = wrapped end
+        end
+        old = hookmetamethod(game, "__namecall", hookFn)
+        if typeof(setreadonly) == "function" and mt then setreadonly(mt, true) end
+    end)
+    if ok then
+        Env.__BaconUnlockHookV3 = true
+        log("hook v3 installed: fruits + titles + profile")
+        return true
+    end
+    log("hook v3 install FAILED")
+    return false
+end
+local function requestRefresh()
+    task.spawn(function()
+        local rep = repKeys()
+        if rep and type(rep.RefreshAsync) == "function" then
+            local ok, future = pcall(function() return rep:RefreshAsync() end)
+            if ok and type(future) == "table" and type(future.await) == "function" then pcall(function() future:await() end) end
+        end
+    end)
+end
+local function diagnostics()
+    task.spawn(function()
+        local _, keys = repKeys()
+        local resolved, inQty, inOwned = 0, 0, 0
+        local pq = keys and keys.QUANTITY and readPresent(keys.QUANTITY) or {}
+        local po = keys and keys.IS_OWNED and readPresent(keys.IS_OWNED) or {}
+        for i in ipairs(C) do
+            local rec = R[i]
+            if rec and rec.Id ~= nil then
+                resolved += 1
+                if rec.Text and pq[rec.Text] then inQty += 1 end
+                if rec.Text and po[rec.Text] then inOwned += 1 end
+            end
+        end
+        log(string.format("DIAG items resolved=%d/%d qty=%d owned=%d writer=%s", resolved, #C, inQty, inOwned, S.WN))
+        log(string.format("DIAG hook=%s fruit=%d title=%d profile=%d fakeTitle=%s showcase=%d", tostring(Env.__BaconUnlockHookV3 == true), S.FH, S.TH, S.PH, tostring(S.FakeTitle), prepShow() and #prepShow() or 0))
+    end)
+end
+local function stopAll()
+    if not S.Alive then return end
+    S.Alive = false
+    S.Enabled = false
+    requestRefresh()
+    if Env.__BaconUnlockAllState == S then Env.__BaconUnlockAllState = nil end
+    Env.__BaconUnlockAll = nil
+    print("[BACON-PROFILE] stopped, hooks idle, refresh requested")
+end
+Env.__BaconUnlockAll = { Stop = stopAll, State = S, Diagnostics = diagnostics, Apply = function() task.spawn(function() applyAll(true) end) end }
+print("[BACON] no-UI loaded. Stop: getgenv().__BaconUnlockAll.Stop() | Diag: getgenv().__BaconUnlockAll.Diagnostics()")
+task.spawn(function()
+    local waited = 0
+    while S.Alive and waited < 60 do
+        local rep = repKeys()
+        if rep and rep.IsInitialized == true then break end
+        waited += 1
+        task.wait(0.5)
+    end
+    if not S.Alive then return end
+    S.Enabled = true
+    installHook()
+    notify("Sorry ,You are gay")
+    applyAll(true)
+    task.wait(2)
+    if S.Alive then diagnostics() end
+end)
+task.spawn(function()
+    while S.Alive do
+        task.wait(20)
+        if S.Alive and S.Enabled and CFG.Items ~= false then applyAll(false) end
+    end
+end)
