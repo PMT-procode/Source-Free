@@ -1,0 +1,1388 @@
+local players = game:GetService("Players")
+local inputService = game:GetService("UserInputService")
+local runService = game:GetService("RunService")
+local tweens = game:GetService("TweenService")
+
+local iconIds = {
+    ["chevron-down"] = "rbxassetid://134243273101015",
+    ["chevron-left"] = "rbxassetid://73780377692148",
+    ["check"] = "rbxassetid://93898873302694",
+    ["keyboard"] = "rbxassetid://121474456068237",
+    ["palette"] = "rbxassetid://86350350950064",
+    ["bell"] = "rbxassetid://97392696311902",
+    ["zap"] = "rbxassetid://130551565616516",
+    ["type"] = "rbxassetid://133543553793564",
+    ["search"] = "rbxassetid://121018724060431",
+    ["mouse-pointer-2"] = "rbxassetid://117093892862228",
+    ["house"] = "rbxassetid://98755624629571",
+    ["layout-grid"] = "rbxassetid://81344910161871",
+    ["sliders-horizontal"] = "rbxassetid://85538382643347",
+    ["settings"] = "rbxassetid://80758916183665",
+    ["star"] = "rbxassetid://136141469398409",
+    ["clock"] = "rbxassetid://121808839832144",
+    ["arrow-up-right"] = "rbxassetid://129280608535523",
+    ["minus"] = "rbxassetid://118026365011536",
+    ["x"] = "rbxassetid://110786993356448",
+    ["sparkles"] = "rbxassetid://138635884129147",
+    ["sun"] = "rbxassetid://110150589884127",
+    ["glint"] = "rbxassetid://111044800239623",
+    ["squid"] = "rbxassetid://113822048130017",
+}
+
+local offset, vector = UDim2.fromOffset, Vector2.new
+local ink, paper, orange = Color3.fromHex("201F21"), Color3.fromHex("FCF6EA"), Color3.fromHex("F85705")
+local grey, pale, white = Color3.fromHex("797671"), Color3.fromHex("F0E9DD"), Color3.new(1, 1, 1)
+
+local Miso = { Version = "2.0" }
+local function call(callback, ...)
+    if callback then
+        local ok, problem = pcall(callback, ...)
+        if not ok then
+            warn("Miso callback", problem)
+        end
+    end
+end
+
+function Miso:CreateWindow(options)
+    options = options or {}
+    local playerGui = players.LocalPlayer:WaitForChild("PlayerGui")
+    local id = options.Id or "MisoHub_v1"
+    local previous = playerGui:FindFirstChild(id)
+    if previous then
+        previous:Destroy()
+    end
+    local window = { Tabs = {}, Flags = {} }
+    local accent = options.Accent or orange
+    local animationsEnabled = options.Animations ~= false
+    local mascotEnabled = true
+    local windowZoom = math.clamp(options.Scale or 1, 0.8, 1.05)
+    local hotkey = options.ToggleKey or Enum.KeyCode.RightShift
+    local capturing, sliderDrag
+    local bindings = {}
+    local hasIntro = options.Intro ~= false and animationsEnabled
+    local function make(class, parent, properties)
+        local item = Instance.new(class)
+        for property, value in pairs(properties) do
+            item[property] = value
+        end
+        item.Parent = parent
+        return item
+    end
+
+    local function alignFlat(object)
+        object.Rotation = 0
+        object:GetPropertyChangedSignal("Rotation"):Connect(function()
+            if object.Rotation ~= 0 then
+                object.Rotation = 0
+            end
+        end)
+    end
+
+    local function box(parent, x, y, width, height, color, radius, class)
+        local frame = make(class or "Frame", parent, {
+            Rotation = 0,
+            Position = offset(x, y),
+            Size = offset(width, height),
+            BorderSizePixel = 0,
+            BackgroundColor3 = color or paper,
+            BackgroundTransparency = color and 0 or 1,
+        })
+        if radius then
+            make("UICorner", frame, { CornerRadius = UDim.new(0, radius) })
+        end
+        return frame
+    end
+
+    local function label(parent, text, x, y, width, height, fontSize, color, center, heavy)
+        local textLabel = box(parent, x, y, width, height, nil, nil, "TextLabel")
+        textLabel.Font = heavy and Enum.Font.BuilderSansExtraBold or Enum.Font.BuilderSansBold
+        textLabel.Text, textLabel.TextSize, textLabel.TextColor3 = text, fontSize, color or ink
+        alignFlat(textLabel)
+        textLabel.TextScaled = false
+        textLabel.TextTruncate = Enum.TextTruncate.AtEnd
+        textLabel.TextYAlignment = Enum.TextYAlignment.Center
+        textLabel.TextXAlignment = center and Enum.TextXAlignment.Center or Enum.TextXAlignment.Left
+        return textLabel
+    end
+
+    local registerImage = getcustomasset or getsynasset
+
+    local function savedImage(name)
+        if not registerImage or not isfile then
+            return nil
+        end
+        local path = "miso_v1_" .. name .. ".png"
+        local ok, image = pcall(function()
+            if isfile(path) then
+                return registerImage(path)
+            end
+        end)
+        if ok and type(image) == "string" and image ~= "" then
+            return image
+        end
+    end
+
+    local function icon(parent, name, x, y, width, height, color)
+        local picture = box(parent, x, y, width, height, nil, nil, "ImageLabel")
+        local custom = tostring(name)
+        if tonumber(custom) then
+            custom = "rbxassetid://" .. custom
+        end
+        picture.Image = iconIds[name] and (savedImage(name) or iconIds[name])
+            or (
+                custom:match("^rbxassetid://%d+$")
+                or (name == "oval" or name == "orbit") and savedImage(name)
+                or ""
+            )
+        if name ~= "orbit" and name ~= "glint" and name ~= "chevron-down" then
+            alignFlat(picture)
+        end
+        picture.ImageColor3 = color or ink
+        picture.ScaleType = Enum.ScaleType.Fit
+        return picture
+    end
+
+    local function drawMascot(parent)
+        local mascot = icon(parent, "orbit", 616, 201, 420, 430, white)
+        if mascot.Image ~= "" then
+            return mascot
+        end
+
+        local function shape(x, y, width, height, color, angle)
+            local part = box(mascot, x, y, width, height, color, 200)
+            part.Rotation = angle or 0
+            return part
+        end
+
+        local function sneaker(x, y, angle)
+            local shoe = shape(x, y, 122, 72, ink, angle)
+            box(shoe, 6, 6, 110, 60, orange, 40)
+            box(shoe, 8, 14, 41, 46, paper, 24)
+            box(shoe, 9, 50, 104, 11, paper, 8)
+            box(shoe, 84, 18, 21, 21, paper, 12)
+            for i = 0, 1 do
+                box(shoe, 50 + i * 13, 6, 7, 22, paper, 5).Rotation = -24
+            end
+        end
+
+        shape(126, 190, 25, 158, ink, 31)
+        shape(280, 190, 25, 162, ink, -18)
+        sneaker(22, 306, 47)
+        sneaker(243, 315, -8)
+        shape(105, 12, 222, 222, ink)
+        shape(112, 19, 208, 208, paper)
+        box(mascot, 162, 80, 46, 56, ink, 9).Rotation = -24
+        box(mascot, 227, 80, 46, 56, ink, 9).Rotation = 24
+        shape(156, 96, 122, 96, ink)
+        for _, x in ipairs({ 180, 226 }) do
+            shape(x, 120, 28, 19, paper)
+            shape(x + 12, 119, 9, 12, ink)
+        end
+        shape(76, 165, 280, 94, ink)
+        shape(83, 172, 266, 80, paper)
+        shape(34, 149, 364, 81, ink)
+        shape(41, 156, 350, 67, paper)
+        for _, x in ipairs({ 106, 202, 298 }) do
+            shape(x, 176, 27, 27, ink)
+        end
+        return mascot
+    end
+
+    local function animate(target, duration, properties, style, delay)
+        if not animationsEnabled then
+            for property, value in pairs(properties) do
+                target[property] = value
+            end
+            return
+        end
+        local easing = style or Enum.EasingStyle.Quart
+        local info = TweenInfo.new(duration, easing, Enum.EasingDirection.Out, 0, false, delay or 0)
+        tweens:Create(target, info, properties):Play()
+    end
+
+    local function arrive(target, delay, dx, dy)
+        local position = target.Position
+        target.Position = position + offset(dx, dy)
+        animate(target, 0.46, { Position = position }, nil, delay)
+        local transparency = target:IsA("TextLabel") and "TextTransparency"
+            or target:IsA("ImageLabel") and "ImageTransparency"
+        if transparency then
+            target[transparency] = 1
+            animate(target, 0.32, { [transparency] = 0 }, nil, delay)
+        end
+    end
+
+    local function button(parent, name, x, y, width, height, background, radius, action)
+        local control =
+            box(parent, x + width / 2, y + height / 2, width, height, background, radius, "TextButton")
+        alignFlat(control)
+        control.AnchorPoint = vector(0.5, 0.5)
+        control.Text, control.AutoButtonColor, control.Name = "", false, name
+        local buttonScale = make("UIScale", control, { Scale = 1 })
+        local function pulse(value)
+            animate(buttonScale, 0.16, { Scale = value })
+        end
+        control.MouseEnter:Connect(function()
+            pulse(1.018)
+        end)
+        control.MouseLeave:Connect(function()
+            pulse(1)
+        end)
+        control.MouseButton1Down:Connect(function()
+            pulse(0.975)
+        end)
+        control.MouseButton1Up:Connect(function()
+            pulse(1)
+        end)
+        control.Activated:Connect(function()
+            pulse(1)
+            action()
+        end)
+        return control
+    end
+
+    local gui = make("ScreenGui", playerGui, {
+        Name = id,
+        ResetOnSpawn = false,
+        DisplayOrder = 170,
+        ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
+        ClipToDeviceSafeArea = true,
+        ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+        Enabled = false,
+    })
+    local connections = {}
+
+    local function watch(signal, callback)
+        table.insert(connections, signal:Connect(callback))
+    end
+    window.Gui = gui
+    local alive = true
+    gui.Destroying:Connect(function()
+        alive = false
+        sliderDrag = nil
+        capturing = nil
+        for _, c in ipairs(connections) do
+            c:Disconnect()
+        end
+    end)
+    local surface = box(gui, 0, 0, 0, 0)
+    surface.Size = UDim2.fromScale(1, 1)
+    local panelWidth, panelHeight = 1086, 634
+    local panel = box(surface, 0, 0, panelWidth, panelHeight, paper, 24)
+    alignFlat(panel)
+    panel.Name = "Miso"
+    panel.Active = true
+    panel.AnchorPoint = vector(0.5, 0.5)
+    local windowScale = make("UIScale", panel, { Scale = 1 })
+    local openWindow
+    local mini = button(surface, "Open Miso", 12, 90, 54, 54, paper, 18, function()
+        openWindow()
+    end)
+    mini.Visible = false
+    icon(mini, "squid", 9, 6, 36, 42)
+    local dragOffset = vector(0, 0)
+
+    local function fitWindow()
+        local size = surface.AbsoluteSize
+        local ratio = math.min(size.X * 0.95 / panelWidth, size.Y * 0.945 / panelHeight, 1.35) * windowZoom
+        ratio = math.floor(ratio * panelHeight) / panelHeight
+        local x = math.max(0, (size.X - panelWidth * ratio) / 2)
+        local y = math.max(0, (size.Y - panelHeight * ratio) / 2)
+        dragOffset = vector(math.clamp(dragOffset.X, -x, x), math.clamp(dragOffset.Y, -y, y))
+        panel.Position = UDim2.new(0.5, dragOffset.X, 0.5, dragOffset.Y)
+        windowScale.Scale = math.max(0.01, ratio)
+    end
+    watch(surface:GetPropertyChangedSignal("AbsoluteSize"), fitWindow)
+    fitWindow()
+    local closed, hidden = false, false
+    local transitionId = 0
+
+    local stopSlider
+    local function hideWindow(close)
+        if closed or (hidden and not close) then
+            return
+        end
+        stopSlider()
+        if capturing then
+            local old = capturing
+            capturing = nil
+            old:Refresh()
+        end
+        closed, hidden = close, true
+        transitionId += 1
+        local ticket = transitionId
+        animate(panel, 0.2, { Position = panel.Position + offset(0, 28) }, Enum.EasingStyle.Quad)
+        task.delay(animationsEnabled and 0.21 or 0, function()
+            if not alive or ticket ~= transitionId then
+                return
+            end
+            if close then
+                gui:Destroy()
+                return
+            end
+            panel.Visible = false
+            mini.Visible = true
+            arrive(mini, 0, -35, 0)
+        end)
+    end
+
+    openWindow = function()
+        if closed then
+            return
+        end
+        transitionId += 1
+        hidden = false
+        mini.Visible = false
+        panel.Visible = true
+        fitWindow()
+        local goal = panel.Position
+        panel.Position = goal + offset(0, 18)
+        animate(panel, 0.28, { Position = goal })
+    end
+
+    watch(inputService.InputBegan, function(key, processed)
+        if processed or closed or inputService:GetFocusedTextBox() then
+            return
+        end
+        if key.UserInputType ~= Enum.UserInputType.Keyboard then
+            return
+        end
+        if capturing then
+            local control = capturing
+            capturing = nil
+            if key.KeyCode == Enum.KeyCode.Escape then
+                control:Refresh()
+            else
+                control:Set(key.KeyCode)
+            end
+            return
+        end
+        if not hidden then
+            for _, control in ipairs(bindings) do
+                if control.Enabled and not control.Removed and key.KeyCode == control:Get() then
+                    call(control.Pressed, key.KeyCode)
+                end
+            end
+        end
+        if key.KeyCode == hotkey then
+            if hidden then
+                openWindow()
+            else
+                hideWindow(false)
+            end
+        end
+    end)
+
+    box(panel, 126, 2, 2, 630, ink)
+    box(panel, 163, 544, 892, 2, ink)
+    icon(panel, "squid", 24, 36, 80, 92)
+    local title = label(panel, options.Title or "miso hub", 162, 12, 630, 78, 52, ink, false, true)
+    local badge = box(panel, 465, 34, 82, 34, nil, 18)
+    alignFlat(badge)
+    make("UIStroke", badge, { Thickness = 2.5, Color = ink })
+    label(badge, options.Version or "v2.0", 0, 0, 82, 34, 22, ink, true)
+    local function alignBadge()
+        local bounds = game:GetService("TextService")
+            :GetTextSize(title.Text, title.TextSize, title.Font, vector(10000, 80))
+        badge.Position = offset(math.clamp(181 + bounds.X, 235, 817), 34)
+    end
+    alignBadge()
+    local grip = box(panel, 132, 0, 818, 102)
+    grip.Active = true
+    local dragInput, pointerStart, dragStart
+    grip.InputBegan:Connect(function(event)
+        if
+            event.UserInputType == Enum.UserInputType.Touch
+            or event.UserInputType == Enum.UserInputType.MouseButton1
+        then
+            dragInput, pointerStart, dragStart = event, event.Position, dragOffset
+        end
+    end)
+    watch(inputService.InputChanged, function(event)
+        if
+            dragInput
+            and (
+                event == dragInput
+                or (
+                    dragInput.UserInputType == Enum.UserInputType.MouseButton1
+                    and event.UserInputType == Enum.UserInputType.MouseMovement
+                )
+            )
+        then
+            dragOffset = dragStart
+                + vector(event.Position.X - pointerStart.X, event.Position.Y - pointerStart.Y)
+            fitWindow()
+        end
+    end)
+    watch(inputService.InputEnded, function(event)
+        if event == dragInput then
+            dragInput = nil
+        end
+    end)
+    for n, key in ipairs({ "minus", "x" }) do
+        local control = button(panel, key, 894 + n * 60, 5, 60, 72, nil, nil, function()
+            hideWindow(key == "x")
+        end)
+        icon(control, key, 12, 18, 36, 36)
+    end
+
+    local canvas = box(panel, 140, 94, 940, 448)
+    canvas.Name = "Page"
+
+    local showPage
+    local sidebar, favorites, recent = {}, {}, {}
+    local activeTab, currentPage
+    alignFlat(canvas)
+    local tabLayer = box(panel, 140, 94, 940, 448)
+    tabLayer.Visible = false
+    alignFlat(tabLayer)
+    stopSlider = function()
+        if sliderDrag then
+            sliderDrag.Scroll.ScrollingEnabled = true
+            sliderDrag = nil
+        end
+    end
+    watch(inputService.InputChanged, function(event)
+        if not sliderDrag then
+            return
+        end
+        local mouse = sliderDrag.Input.UserInputType == Enum.UserInputType.MouseButton1
+        if
+            event == sliderDrag.Input or (mouse and event.UserInputType == Enum.UserInputType.MouseMovement)
+        then
+            sliderDrag.Update(event.Position.X)
+        end
+    end)
+    watch(inputService.InputEnded, function(event)
+        if sliderDrag and sliderDrag.Input == event then
+            stopSlider()
+        end
+    end)
+    watch(inputService.WindowFocusReleased, function()
+        dragInput = nil
+        stopSlider()
+    end)
+    local cat, shadow, starA, starB
+
+    local function showHome(intro)
+        local delay = intro and 0.48 or 0
+        local hello = label(canvas, options.Greeting or "Hello!", 20, 58, 405, 132, 102, ink, false, true)
+        local ready = label(canvas, options.Subtitle or "Ready to play?", 25, 185, 390, 55, 35, grey)
+        local browse = button(canvas, "Browse pages", 22, 270, 322, 70, accent, 38, function()
+            showPage("Pages")
+        end)
+        label(browse, "Browse pages", 17, 0, 240, 70, 28, white, true)
+        icon(browse, "arrow-up-right", 251, 17, 36, 36, white)
+        shadow = icon(canvas, "oval", 630, 405, 394, 27)
+        shadow.AnchorPoint = vector(0.5, 0.5)
+        shadow.ScaleType = Enum.ScaleType.Stretch
+        if shadow.Image == "" then
+            shadow.BackgroundColor3 = ink
+            shadow.BackgroundTransparency = 0
+            make("UICorner", shadow, { CornerRadius = UDim.new(1, 0) })
+        end
+        cat = drawMascot(canvas)
+        cat.AnchorPoint = vector(0.5, 0.5)
+        starA = icon(canvas, "glint", 500, 8, 38, 49)
+        starB = icon(canvas, "glint", 811, 193, 37, 47)
+        arrive(hello, delay, -34, 0)
+        arrive(ready, delay + 0.07, 0, 20)
+        arrive(browse, delay + 0.13, 0, 28)
+        arrive(cat, delay, 82, -20)
+        arrive(starA, delay + 0.18, 0, 15)
+        arrive(starB, delay + 0.25, 0, 15)
+    end
+
+    local function scrolling(parent, name, x, y, w, h)
+        local scroll = box(parent, x, y, w, h, nil, nil, "ScrollingFrame")
+        scroll.Name = name
+        scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+        scroll.CanvasSize = offset(0, 0)
+        scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+        scroll.ScrollBarThickness = 5
+        scroll.ScrollBarImageColor3 = grey
+        scroll.ClipsDescendants = true
+        scroll.ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
+        return scroll
+    end
+
+    local function makeInput(parent, name, x, y, w, h, placeholder)
+        local field = box(parent, x, y, w, h, paper, 16, "TextBox")
+        alignFlat(field)
+        field.Name = name
+        field.Text = ""
+        field.TextSize = 27
+        field.Font = Enum.Font.BuilderSansMedium
+        field.TextColor3 = ink
+        field.PlaceholderText = placeholder or "Enter text"
+        field.PlaceholderColor3 = grey
+        field.ClearTextOnFocus = false
+        field.TextXAlignment = Enum.TextXAlignment.Left
+        field.TextTruncate = Enum.TextTruncate.AtEnd
+        make("UIPadding", field, { PaddingLeft = UDim.new(0, 17), PaddingRight = UDim.new(0, 17) })
+        local border = make(
+            "UIStroke",
+            field,
+            { Color = accent, Thickness = 2, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }
+        )
+        field.Focused:Connect(function()
+            animate(border, 0.2, { Transparency = 0, Color = accent })
+        end)
+        field.FocusLost:Connect(function()
+            animate(border, 0.2, { Transparency = 1 })
+        end)
+        return field
+    end
+
+    local toast, overlay
+    function window:Notify(message, seconds)
+        if not alive then
+            return
+        end
+        if toast then
+            toast:Destroy()
+        end
+        local notice = box(panel, 194, 538, 790, 80, ink, 23)
+        toast = notice
+        notice.ZIndex = 10
+        icon(notice, "bell", 23, 20, 40, 40, white)
+        label(notice, tostring(message), 86, 0, 680, 80, 27, white)
+        arrive(notice, 0, 0, 24)
+        task.delay(seconds or 2.4, function()
+            if toast == notice and alive then
+                toast = nil
+                notice:Destroy()
+            end
+        end)
+    end
+
+    function window:Confirm(config)
+        if overlay then
+            overlay:Destroy()
+        end
+        overlay = box(panel, 0, 0, panelWidth, panelHeight, ink, 24, "TextButton")
+        overlay.ZIndex = 20
+        overlay.Text = ""
+        overlay.AutoButtonColor = false
+        overlay.BackgroundTransparency = 0.55
+        local card = box(overlay, 213, 170, 660, 294, paper, 26)
+        label(card, config.Title or "Confirm", 30, 15, 600, 65, 37, ink, false, true)
+        local body = label(card, config.Text or "", 30, 84, 600, 90, 26, grey)
+        body.TextWrapped = true
+        local function finish(result)
+            overlay:Destroy()
+            overlay = nil
+            call(config.Callback, result)
+        end
+        for i, name in ipairs({ "Cancel", config.Accept or "Confirm" }) do
+            local action = button(
+                card,
+                name,
+                30 + (i - 1) * 310,
+                193,
+                290,
+                73,
+                i == 1 and pale or accent,
+                20,
+                function()
+                    finish(i == 2)
+                end
+            )
+            label(action, name, 0, 0, 290, 73, 26, i == 1 and ink or white, true)
+        end
+        arrive(card, 0, 0, 24)
+    end
+
+    function window:Realign()
+        dragOffset = vector(0, 0)
+        for _, item in ipairs(panel:GetDescendants()) do
+            if item:IsA("GuiObject") and not (cat and item:IsDescendantOf(cat)) then
+                item.Rotation = 0
+            end
+        end
+        panel.Rotation = 0
+        fitWindow()
+        alignBadge()
+    end
+
+    function window:Show()
+        openWindow()
+    end
+    function window:Hide()
+        hideWindow(false)
+    end
+    function window:Destroy()
+        if alive then
+            gui:Destroy()
+        end
+    end
+    function window:Home()
+        showPage("Home")
+    end
+    function window:SetAnimations(enabled)
+        animationsEnabled = enabled
+    end
+    function window:SetMascotMotion(enabled)
+        mascotEnabled = enabled
+    end
+    function window:SetScale(value)
+        windowZoom = math.clamp(value, 0.8, 1.05)
+        fitWindow()
+    end
+    function window:SetTitle(text)
+        title.Text = text
+        alignBadge()
+    end
+    function window:SetAccent(color)
+        accent = color
+        for _, tab in ipairs(self.Tabs) do
+            for _, control in ipairs(tab.Controls) do
+                control:Refresh()
+            end
+        end
+        if activeTab then
+            activeTab:Select()
+        elseif currentPage then
+            showPage(currentPage)
+        end
+    end
+
+    function window:GetValues()
+        local values = {}
+        for key, control in pairs(self.Flags) do
+            values[key] = control:Get()
+        end
+        return values
+    end
+    function window:SetValues(values, silent)
+        for key, value in pairs(values) do
+            if self.Flags[key] then
+                self.Flags[key]:Set(value, silent)
+            end
+        end
+    end
+
+    local function remember(tab)
+        local old = table.find(recent, tab)
+        if old then
+            table.remove(recent, old)
+        end
+        table.insert(recent, 1, tab)
+    end
+
+    local function showDirectory(name)
+        label(canvas, name, 24, 0, 420, 72, 45, ink, false, true)
+        local search = makeInput(canvas, "Search", 467, 5, 424, 62, "Search tabs")
+        local list = scrolling(canvas, "Directory", 20, 87, 903, 349)
+        local function refresh()
+            list:ClearAllChildren()
+            list.CanvasPosition = vector(0, 0)
+            local count = 0
+            for _, tab in ipairs(name == "Recent" and recent or window.Tabs) do
+                if
+                    (name ~= "Favorites" or favorites[tab])
+                    and string.find(string.lower(tab.Name), string.lower(search.Text), 1, true)
+                then
+                    local x = (count % 2) * 447
+                    local y = math.floor(count / 2) * 127
+                    local card = box(list, x, y, 435, 115, pale, 20)
+                    local hit = button(card, tab.Name, 0, 0, 346, 115, nil, nil, function()
+                        tab:Select()
+                    end)
+                    icon(hit, tab.Icon, 22, 30, 54, 54, accent)
+                    label(hit, tab.Name, 94, 8, 248, 55, 30, ink, false, true)
+                    label(hit, tab.Description, 94, 59, 267, 42, 22, grey)
+                    local star = button(card, "Favorite", 352, 16, 78, 78, nil, nil, function()
+                        favorites[tab] = not favorites[tab]
+                        refresh()
+                    end)
+                    icon(star, "star", 18, 18, 42, 42, favorites[tab] and accent or grey)
+                    arrive(card, math.min(count, 4) * 0.035, 0, 13)
+                    count += 1
+                end
+            end
+            if count == 0 then
+                local hint = name == "Favorites" and "Star a tab to save it here." or "No tabs to show yet."
+                label(list, search.Text ~= "" and "No matches" or hint, 0, 95, 880, 72, 30, grey, true)
+            end
+        end
+        search:GetPropertyChangedSignal("Text"):Connect(refresh)
+        refresh()
+    end
+
+    local function showSettings()
+        label(canvas, "Settings", 24, 0, 600, 72, 45, ink, false, true)
+        local function setting(y, text, state, change)
+            local row = button(canvas, text, 23, y, 867, 74, pale, 19, function()
+                change()
+                showPage("Settings")
+            end)
+            label(row, text, 24, 0, 520, 74, 29)
+            label(row, state and "On" or "Off", 713, 0, 130, 74, 28, state and accent or grey, true)
+        end
+        setting(81, "Animations", animationsEnabled, function()
+            animationsEnabled = not animationsEnabled
+        end)
+        setting(167, "Floating mascot", mascotEnabled, function()
+            mascotEnabled = not mascotEnabled
+        end)
+        for i, color in ipairs({
+            orange,
+            Color3.fromHex("316AD2"),
+            Color3.fromHex("138261"),
+            Color3.fromHex("8451CF"),
+        }) do
+            local swatch = button(canvas, "Color", 24 + (i - 1) * 86, 261, 69, 69, color, 35, function()
+                window:SetAccent(color)
+            end)
+            if accent == color then
+                icon(swatch, "check", 14, 14, 41, 41, white)
+            end
+        end
+        for i, zoom in ipairs({ 0.85, 1, 1.05 }) do
+            local selected = windowZoom == zoom
+            local choice = button(
+                canvas,
+                "Scale",
+                437 + (i - 1) * 155,
+                261,
+                143,
+                69,
+                selected and ink or pale,
+                19,
+                function()
+                    window:SetScale(zoom)
+                    showPage("Settings")
+                end
+            )
+            label(choice, math.round(zoom * 100) .. "%", 0, 0, 143, 69, 26, selected and white or ink, true)
+        end
+        local reset = button(canvas, "Realign", 23, 348, 867, 77, accent, 21, function()
+            window:SetScale(1)
+            showPage("Settings")
+            window:Realign()
+        end)
+        label(reset, "Realign window", 0, 0, 867, 77, 29, white, true)
+    end
+
+    showPage = function(page, intro)
+        if not alive then
+            return
+        end
+        stopSlider()
+        if capturing then
+            local old = capturing
+            capturing = nil
+            old:Refresh()
+        end
+        if activeTab then
+            activeTab.Frame.Visible = false
+        end
+        activeTab = nil
+        cat, shadow, starA, starB = nil, nil, nil, nil
+        canvas:ClearAllChildren()
+        currentPage = page
+        local isTab = type(page) == "table"
+        tabLayer.Visible = isTab
+        canvas.Visible = not isTab
+        local active = isTab and "Controls" or sidebar[page] and page or "Pages"
+        for key, pair in pairs(sidebar) do
+            local on = key == active
+            animate(pair[1], 0.18, { BackgroundTransparency = on and 0 or 1, BackgroundColor3 = accent })
+            animate(pair[2], 0.18, { ImageColor3 = on and white or ink })
+        end
+        if isTab then
+            activeTab = page
+            page.Frame.Visible = true
+            page.Frame.Position = offset(0, 0)
+            arrive(page.Frame, 0, 15, 0)
+        elseif page == "Home" then
+            showHome(intro)
+        elseif page == "Settings" then
+            showSettings()
+        else
+            showDirectory(page)
+        end
+    end
+
+    local function copy(value)
+        if type(value) == "table" then
+            return table.clone(value)
+        end
+        return value
+    end
+
+    local function same(a, b)
+        if type(a) ~= "table" or type(b) ~= "table" then
+            return a == b
+        end
+        if #a ~= #b then
+            return false
+        end
+        for i, v in ipairs(a) do
+            if b[i] ~= v then
+                return false
+            end
+        end
+        return true
+    end
+
+    function window:CreateTab(config)
+        if type(config) == "string" then
+            config = { Name = config }
+        end
+        local tab = {
+            Name = config.Name or "Tab",
+            Icon = config.Icon or "layout-grid",
+            Description = config.Description or "Open controls",
+            Controls = {},
+        }
+        table.insert(self.Tabs, tab)
+        favorites[tab] = config.Favorite or false
+        local frame = box(tabLayer, 0, 0, 940, 448)
+        tab.Frame = frame
+        alignFlat(frame)
+        frame.Name = tab.Name
+        frame.Visible = false
+        local back = button(frame, "All tabs", 11, 4, 68, 70, nil, nil, function()
+            showPage("Pages")
+        end)
+        icon(back, "chevron-left", 10, 11, 48, 48)
+        label(frame, tab.Name, 92, 0, 700, 78, 42, ink, false, true)
+        local starIcon
+        local star = button(frame, "Favorite", 804, 4, 78, 70, nil, nil, function()
+            favorites[tab] = not favorites[tab]
+            starIcon.ImageColor3 = favorites[tab] and accent or grey
+        end)
+        starIcon = icon(star, "star", 18, 14, 42, 42, grey)
+        local scroll = scrolling(frame, "Controls", 20, 84, 904, 354)
+        make("UIListLayout", scroll, { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 12) })
+        local order = 0
+        function tab:Select()
+            if self.Removed then
+                return
+            end
+            remember(self)
+            starIcon.ImageColor3 = favorites[self] and accent or grey
+            showPage(self)
+        end
+        function tab:Destroy()
+            if self.Removed then
+                return
+            end
+            self.Removed = true
+            if activeTab == self then
+                showPage("Home")
+            end
+            for _, control in ipairs(table.clone(self.Controls)) do
+                control:Destroy()
+            end
+            for _, list in ipairs({ window.Tabs, recent }) do
+                local index = table.find(list, self)
+                if index then
+                    table.remove(list, index)
+                end
+            end
+            favorites[self] = nil
+            frame:Destroy()
+            if currentPage == "Pages" or currentPage == "Recent" or currentPage == "Favorites" then
+                showPage(currentPage)
+            end
+        end
+        local function rowFor(settings, height, plain)
+            assert(not tab.Removed, "This tab was removed")
+            if settings.Flag then
+                assert(not window.Flags[settings.Flag], "Duplicate flag: " .. settings.Flag)
+            end
+            local row = box(scroll, 0, 0, 882, height, pale, 20)
+            if plain then
+                row.BackgroundTransparency = 1
+            end
+            order += 1
+            row.LayoutOrder = order
+            row.Name = settings.Name or "Control"
+            local item = { Frame = row, Enabled = true, Callback = settings.Callback }
+            if settings.Flag then
+                window.Flags[settings.Flag] = item
+            end
+            table.insert(tab.Controls, item)
+            function item:Get()
+                return copy(self.Value)
+            end
+            function item:Refresh()
+                if self.Paint and not self.Removed then
+                    self.Paint(self.Value)
+                end
+            end
+            function item:Set(value, silent)
+                if self.Removed then
+                    return
+                end
+                if self.Normalize then
+                    value = self.Normalize(value)
+                end
+                local changed = not same(value, self.Value)
+                self.Value = copy(value)
+                self:Refresh()
+                if changed and not silent then
+                    call(self.Callback, self:Get())
+                end
+                return self
+            end
+            function item:OnChanged(fn)
+                self.Callback = fn
+                return self
+            end
+            function item:SetVisible(visible)
+                if not visible and sliderDrag and sliderDrag.Item == self then
+                    stopSlider()
+                end
+                row.Visible = visible
+                return self
+            end
+            function item:SetEnabled(enabled)
+                self.Enabled = enabled
+                if not enabled and sliderDrag and sliderDrag.Item == self then
+                    stopSlider()
+                end
+                row.BackgroundTransparency = enabled and (plain and 1 or 0) or 0.65
+                if self.Input then
+                    self.Input.TextEditable = enabled
+                end
+                if capturing == self then
+                    capturing = nil
+                    self:Refresh()
+                end
+                if self.Close then
+                    self:Close()
+                end
+                return self
+            end
+            function item:Destroy()
+                if self.Removed then
+                    return
+                end
+                self.Removed = true
+                if capturing == self then
+                    capturing = nil
+                end
+                if sliderDrag and sliderDrag.Item == self then
+                    stopSlider()
+                end
+                if settings.Flag then
+                    window.Flags[settings.Flag] = nil
+                end
+                local index = table.find(bindings, self)
+                if index then
+                    table.remove(bindings, index)
+                end
+                table.remove(tab.Controls, table.find(tab.Controls, self))
+                row:Destroy()
+            end
+            return item, row
+        end
+        local function header(row, settings, width)
+            local desc = settings.Description
+            local titleLabel = label(
+                row,
+                settings.Name or "Control",
+                24,
+                desc and 6 or 0,
+                width,
+                desc and 46 or 96,
+                29,
+                ink,
+                false,
+                true
+            )
+            if desc then
+                label(row, desc, 24, 50, width, 36, 22, grey)
+            end
+            return titleLabel
+        end
+        function tab:AddSection(text)
+            local item, row = rowFor({ Name = "Section" }, 56, true)
+            local heading = label(row, text, 6, 0, 863, 56, 28, grey)
+            item.Paint = function(value)
+                heading.Text = tostring(value)
+            end
+            return item:Set(text, true)
+        end
+        function tab:AddParagraph(config)
+            local item, row = rowFor(config, 80)
+            label(row, config.Name or "Note", 24, 8, 834, 44, 28, ink, false, true)
+            local body = label(row, "", 24, 54, 834, 36, 25, grey)
+            body.TextWrapped = true
+            item.Paint = function(value)
+                body.Text = tostring(value)
+                local size = game:GetService("TextService")
+                    :GetTextSize(body.Text, 25, body.Font, vector(834, 100000))
+                body.Size = offset(834, size.Y + 10)
+                row.Size = offset(882, size.Y + 84)
+            end
+            return item:Set(config.Text or "", true)
+        end
+        function tab:AddToggle(config)
+            local item, row = rowFor(config, 96)
+            header(row, config, 685)
+            local track = box(row, 747, 20, 107, 56, grey, 30)
+            local thumb = box(track, 6, 6, 44, 44, white, 22)
+            item.Paint = function(on)
+                animate(track, 0.2, { BackgroundColor3 = on and accent or grey })
+                animate(thumb, 0.22, { Position = offset(on and 57 or 6, 6) })
+            end
+            item.Normalize = function(value)
+                return value == true
+            end
+            button(row, "Toggle", 0, 0, 882, 96, nil, nil, function()
+                if item.Enabled then
+                    item:Set(not item.Value)
+                end
+            end)
+            return item:Set(config.Default, true)
+        end
+        function tab:AddButton(config)
+            local item, row = rowFor(config, 96)
+            local caption = header(row, config, 717)
+            local action = box(row, 781, 13, 70, 70, accent, 20)
+            icon(action, "arrow-up-right", 14, 14, 42, 42, white)
+            item.Paint = function()
+                action.BackgroundColor3 = accent
+            end
+            function item:SetText(text)
+                caption.Text = text
+            end
+            function item:Press()
+                if self.Enabled and not self.Removed then
+                    call(self.Callback)
+                end
+            end
+            button(row, "Press", 0, 0, 882, 96, nil, nil, function()
+                item:Press()
+            end)
+            return item
+        end
+        function tab:AddSlider(config)
+            local low, high, step = config.Min or 0, config.Max or 100, config.Step or 1
+            assert(high > low and step > 0, "Slider requires Max > Min and positive Step")
+            local item, row = rowFor(config, 125)
+            label(row, config.Name or "Slider", 24, 4, 573, 54, 29, ink, false, true)
+            local valueLabel = label(row, "", 618, 4, 236, 54, 28, accent)
+            valueLabel.TextXAlignment = Enum.TextXAlignment.Right
+            local track = box(row, 41, 78, 800, 13, Color3.fromHex("D9D2C7"), 8)
+            local fill = box(track, 0, 0, 0, 13, accent, 8)
+            local knob = box(track, 0, 6, 37, 37, accent, 19)
+            knob.AnchorPoint = vector(0.5, 0.5)
+            box(knob, 10, 10, 17, 17, white, 9)
+            item.Normalize = function(value)
+                local n = math.clamp(tonumber(value) or low, low, high)
+                if n == high then
+                    return n
+                end
+                local snapped = low + math.round((n - low) / step) * step
+                return math.clamp(tonumber(string.format("%.10g", snapped)), low, high)
+            end
+            item.Paint = function(value)
+                local percent = (value - low) / (high - low)
+                valueLabel.Text = tostring(value) .. (config.Suffix or "")
+                valueLabel.TextColor3 = accent
+                fill.BackgroundColor3 = accent
+                knob.BackgroundColor3 = accent
+                fill.Size = UDim2.new(percent, 0, 1, 0)
+                knob.Position = UDim2.new(percent, 0, 0.5, 0)
+            end
+            local hit = box(row, 12, 48, 858, 76, nil, nil, "TextButton")
+            hit.Text = ""
+            hit.Name = "Drag"
+            hit.AutoButtonColor = false
+            hit.InputBegan:Connect(function(event)
+                if not item.Enabled or sliderDrag then
+                    return
+                end
+                if
+                    event.UserInputType ~= Enum.UserInputType.MouseButton1
+                    and event.UserInputType ~= Enum.UserInputType.Touch
+                then
+                    return
+                end
+                local function update(x)
+                    local fraction =
+                        math.clamp((x - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
+                    item:Set(low + fraction * (high - low))
+                end
+                scroll.ScrollingEnabled = false
+                sliderDrag = { Input = event, Update = update, Scroll = scroll, Item = item }
+                update(event.Position.X)
+            end)
+            return item:Set(config.Default or low, true)
+        end
+        function tab:AddTextBox(config)
+            local item, row = rowFor(config, 96)
+            header(row, config, 350)
+            local field = makeInput(row, "Value", 396, 14, 460, 68, config.Placeholder)
+            item.Input = field
+            item.Normalize = function(value)
+                local text = tostring(value or "")
+                if config.MaxLength then
+                    local stop = utf8.offset(text, config.MaxLength + 1)
+                    if stop then
+                        text = text:sub(1, stop - 1)
+                    end
+                end
+                if config.Numeric and text ~= "" and not tonumber(text) then
+                    return item.Value or ""
+                end
+                return text
+            end
+            item.Paint = function(value)
+                field.Text = value
+            end
+            field.FocusLost:Connect(function(enter)
+                if item.Enabled then
+                    item:Set(field.Text)
+                    if enter then
+                        call(config.OnEnter, item:Get())
+                    end
+                end
+            end)
+            return item:Set(config.Default or "", true)
+        end
+        function tab:AddDropdown(config)
+            local item, row = rowFor(config, 96)
+            row.ClipsDescendants = true
+            header(row, config, 347)
+            local expanded = false
+            local choices = {}
+            local buttons = {}
+            local multi = config.Multi == true
+            local toggle = button(row, "Dropdown", 395, 13, 462, 70, paper, 17, function()
+                if not item.Enabled then
+                    return
+                end
+                if expanded then
+                    item:Close()
+                else
+                    item:Open()
+                end
+            end)
+            local summary = label(toggle, "", 17, 0, 376, 70, 26)
+            local arrow = icon(toggle, "chevron-down", 400, 16, 38, 38)
+            local menu = box(row, 18, 95, 846, 0)
+            local function resize()
+                animate(row, 0.18, { Size = offset(882, expanded and 110 + 64 * #choices or 96) })
+                animate(arrow, 0.22, { Rotation = expanded and 180 or 0 })
+            end
+            function item:Open()
+                if #choices == 0 or not self.Enabled then
+                    return
+                end
+                expanded = true
+                resize()
+            end
+            function item:Close()
+                expanded = false
+                resize()
+            end
+            item.Normalize = function(value)
+                if not multi then
+                    if table.find(choices, value) then
+                        return value
+                    end
+                    return choices[1]
+                end
+                local result = {}
+                if type(value) == "table" then
+                    for _, choice in ipairs(choices) do
+                        if table.find(value, choice) then
+                            table.insert(result, choice)
+                        end
+                    end
+                end
+                return result
+            end
+            item.Paint = function(value)
+                local text = multi and table.concat(value, ", ") or value
+                summary.Text = text and text ~= "" and text or (config.Placeholder or "Select")
+                for choice, mark in pairs(buttons) do
+                    mark.Visible = (multi and table.find(value, choice) ~= nil) or choice == value
+                    mark.ImageColor3 = accent
+                end
+            end
+            function item:SetOptions(options, silent)
+                self:Close()
+                menu:ClearAllChildren()
+                choices = {}
+                buttons = {}
+                for _, choice in ipairs(options) do
+                    assert(type(choice) == "string", "Dropdown options must be strings")
+                    if not buttons[choice] then
+                        local index = #choices
+                        table.insert(choices, choice)
+                        local option = button(menu, choice, 2, index * 64, 842, 60, paper, 15, function()
+                            if not item.Enabled or not expanded then
+                                return
+                            end
+                            if multi then
+                                local selection = item:Get()
+                                local at = table.find(selection, choice)
+                                if at then
+                                    table.remove(selection, at)
+                                else
+                                    table.insert(selection, choice)
+                                end
+                                item:Set(selection)
+                            else
+                                item:Close()
+                                item:Set(choice)
+                            end
+                        end)
+                        label(option, choice, 19, 0, 725, 60, 25)
+                        buttons[choice] = icon(option, "check", 775, 13, 34, 34, accent)
+                    end
+                end
+                menu.Size = offset(846, 64 * #choices)
+                return self:Set(self.Value, silent)
+            end
+            item:SetOptions(config.Options or {}, true)
+            return item:Set(config.Default, true)
+        end
+        function tab:AddColorPicker(config)
+            local item, row = rowFor(config, 96)
+            header(row, config, 207)
+            local palette = config.Colors
+                or { orange, Color3.fromHex("316AD2"), Color3.fromHex("138261"), Color3.fromHex("8451CF"), ink }
+            local field = makeInput(row, "Hex", 584, 13, 191, 70, "#F85705")
+            item.Input = field
+            local preview = box(row, 792, 17, 62, 62, accent, 16)
+            local count = math.min(5, #palette)
+            for i = 1, count do
+                local color = palette[i]
+                button(row, "Swatch", 568 - (count - i + 1) * 64, 20, 56, 56, color, 30, function()
+                    if item.Enabled then
+                        item:Set(color)
+                    end
+                end)
+            end
+            item.Normalize = function(value)
+                if typeof(value) == "Color3" then
+                    return value
+                end
+                if type(value) == "string" and value:match("^#?%x%x%x%x%x%x$") then
+                    return Color3.fromHex((value:gsub("^#", "")))
+                end
+                return item.Value or accent
+            end
+            item.Paint = function(color)
+                field.Text = "#" .. string.upper(color:ToHex())
+                preview.BackgroundColor3 = color
+            end
+            field.FocusLost:Connect(function()
+                if item.Enabled then
+                    item:Set(field.Text)
+                end
+            end)
+            return item:Set(config.Default or accent, true)
+        end
+        function tab:AddKeybind(config)
+            local item, row = rowFor(config, 96)
+            header(row, config, 545)
+            local bind = button(row, "Bind", 599, 13, 258, 70, paper, 16, function()
+                if not item.Enabled then
+                    return
+                end
+                local old = capturing
+                capturing = old ~= item and item or nil
+                if old then
+                    old:Refresh()
+                end
+                item:Refresh()
+            end)
+            local key = label(bind, "", 0, 0, 258, 70, 25, ink, true)
+            item.Pressed = config.OnPressed
+            item.Paint = function(value)
+                key.Text = capturing == item and "Press a key" or (value and value.Name or "Unbound")
+            end
+            table.insert(bindings, item)
+            return item:Set(config.Default, true)
+        end
+        tab.AddInput = tab.AddTextBox
+        if currentPage == "Pages" or currentPage == "Favorites" then
+            showPage(currentPage)
+        end
+        return tab
+    end
+
+    for i, entry in ipairs({
+        { "Home", "house" },
+        { "Pages", "layout-grid" },
+        { "Controls", "sliders-horizontal" },
+        { "Settings", "settings" },
+    }) do
+        local name = entry[1]
+        local control = button(panel, name, 20, 171 + (i - 1) * 101, 89, 80, accent, 20, function()
+            if name == "Controls" and #window.Tabs > 0 then
+                (recent[1] or window.Tabs[1]):Select()
+            else
+                showPage(name == "Controls" and "Pages" or name)
+            end
+        end)
+        control.BackgroundTransparency = 1
+        sidebar[name] = { control, icon(control, entry[2], 18, 14, 53, 52) }
+        arrive(control, 0.12 + i * 0.055, -16, 0)
+    end
+
+    for i, entry in ipairs({ { "Favorites", "star" }, { "Recent", "clock" }, { "Settings", "settings" } }) do
+        local control = button(panel, entry[1], 175 + (i - 1) * 298, 549, 277, 78, nil, nil, function()
+            showPage(entry[1])
+        end)
+        icon(control, entry[2], 35, 18, 42, 42)
+        label(control, entry[1], 92, 0, 184, 78, 27)
+        arrive(control, 0.28 + 0.055 * i, 0, 16)
+    end
+
+    local phase = 0
+    watch(runService.RenderStepped, function(deltaTime)
+        if hidden or not cat or not animationsEnabled or not mascotEnabled then
+            return
+        end
+        phase = (phase + math.min(deltaTime, 0.1) * 2.2) % (math.pi * 2)
+        local lift = math.sin(phase)
+        cat.Rotation = lift * 1.7
+        cat.AnchorPoint = vector(0.5, 0.5 + lift * 7 / 430)
+        shadow.Size = offset(382 - 24 * lift, 23 - 3 * lift)
+        starA.Rotation = math.sin(phase * 2) * 13
+        starB.Rotation = -starA.Rotation
+    end)
+
+    showPage("Home", hasIntro)
+    gui.Enabled = true
+    openWindow()
+    if hasIntro then
+        local cover = box(panel, 0, 0, panelWidth, panelHeight, paper, 24)
+        cover.Active = true
+        local splash = icon(cover, "squid", panelWidth / 2, panelHeight / 2, 100, 120, orange)
+        splash.AnchorPoint = vector(0.5, 0.5)
+
+        local logoScale = make("UIScale", splash, { Scale = 0.24 })
+
+        animate(logoScale, 0.36, { Scale = 1 }, Enum.EasingStyle.Back)
+        animate(splash, 0.44, { Position = offset(64, 82) }, Enum.EasingStyle.Quint, 0.32)
+        task.delay(0.36, function()
+            if alive then
+                animate(logoScale, 0.4, { Scale = 0.8 })
+            end
+        end)
+        animate(cover, 0.38, { BackgroundTransparency = 1 }, nil, 0.32)
+        animate(splash, 0.15, { ImageTransparency = 1 }, nil, 0.65)
+        task.delay(0.82, function()
+            if alive then
+                cover:Destroy()
+            end
+        end)
+    end
+    return window
+end
+
+return Miso
+
+-- alright all by trieu
