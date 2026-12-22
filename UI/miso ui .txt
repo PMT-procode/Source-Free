@@ -25,15 +25,13 @@ local iconIds = {
     ["x"] = "rbxassetid://110786993356448",
     ["sparkles"] = "rbxassetid://138635884129147",
     ["sun"] = "rbxassetid://110150589884127",
-    ["glint"] = "rbxassetid://111044800239623",
-    ["squid"] = "rbxassetid://113822048130017",
 }
 
 local offset, vector = UDim2.fromOffset, Vector2.new
 local ink, paper, orange = Color3.fromHex("201F21"), Color3.fromHex("FCF6EA"), Color3.fromHex("F85705")
 local grey, pale, white = Color3.fromHex("797671"), Color3.fromHex("F0E9DD"), Color3.new(1, 1, 1)
 
-local Miso = { Version = "2.0" }
+local Miso = { Version = "4.0" }
 local function call(callback, ...)
     if callback then
         local ok, problem = pcall(callback, ...)
@@ -129,12 +127,8 @@ function Miso:CreateWindow(options)
             custom = "rbxassetid://" .. custom
         end
         picture.Image = iconIds[name] and (savedImage(name) or iconIds[name])
-            or (
-                custom:match("^rbxassetid://%d+$")
-                or (name == "oval" or name == "orbit") and savedImage(name)
-                or ""
-            )
-        if name ~= "orbit" and name ~= "glint" and name ~= "chevron-down" then
+            or (custom:match("^rbxassetid://%d+$") or "")
+        if name ~= "chevron-down" then
             alignFlat(picture)
         end
         picture.ImageColor3 = color or ink
@@ -142,62 +136,121 @@ function Miso:CreateWindow(options)
         return picture
     end
 
-    local function drawMascot(parent)
-        local mascot = icon(parent, "orbit", 616, 201, 420, 430, white)
-        if mascot.Image ~= "" then
-            return mascot
-        end
+    local speed = math.clamp(tonumber(options.MotionSpeed) or 1, 0.5, 2)
+    local sequences = {}
+    local springs = {}
+    local function unit(x)
+        return math.clamp(x, 0, 1)
+    end
+    local function smooth(x)
+        local t = unit(x)
+        return t * t * (3 - 2 * t)
+    end
+    local function out(x)
+        return 1 - (1 - unit(x)) ^ 4
+    end
 
-        local function shape(x, y, width, height, color, angle)
-            local part = box(mascot, x, y, width, height, color, 200)
-            part.Rotation = angle or 0
-            return part
+    local function sequence(key, seconds, draw, complete)
+        sequences[key] = nil
+        if not animationsEnabled then
+            draw(1)
+            if complete then
+                complete()
+            end
+            return
         end
+        sequences[key] = { elapsed = 0, length = seconds, draw = draw, complete = complete }
+        draw(0)
+    end
 
-        local function sneaker(x, y, angle)
-            local shoe = shape(x, y, 122, 72, ink, angle)
-            box(shoe, 6, 6, 110, 60, orange, 40)
-            box(shoe, 8, 14, 41, 46, paper, 24)
-            box(shoe, 9, 50, 104, 11, paper, 8)
-            box(shoe, 84, 18, 21, 21, paper, 12)
-            for i = 0, 1 do
-                box(shoe, 50 + i * 13, 6, 7, 22, paper, 5).Rotation = -24
+    local function spring(key, from, goal, frequency, paint)
+        if not animationsEnabled then
+            springs[key] = nil
+            paint(goal)
+            return
+        end
+        local state = springs[key] or { value = from, velocity = 0 }
+        state.goal = goal
+        state.frequency = frequency
+        state.paint = paint
+        springs[key] = state
+    end
+
+    local function stepMotion(dt)
+        local seconds = dt * speed
+        for key, state in pairs(springs) do
+            if not key.Parent then
+                springs[key] = nil
+            else
+                local f = state.frequency
+                local delta = state.value - state.goal
+                local impulse = state.velocity + delta * f
+                local decay = math.exp(-f * seconds)
+                state.value = state.goal + (delta + seconds * impulse) * decay
+                state.velocity = (state.velocity - f * seconds * impulse) * decay
+                if
+                    not animationsEnabled
+                    or (math.abs(state.velocity) < 0.001 and math.abs(state.value - state.goal) < 0.0001)
+                then
+                    springs[key] = nil
+                    state.value = state.goal
+                end
+                state.paint(state.value)
             end
         end
-
-        shape(126, 190, 25, 158, ink, 31)
-        shape(280, 190, 25, 162, ink, -18)
-        sneaker(22, 306, 47)
-        sneaker(243, 315, -8)
-        shape(105, 12, 222, 222, ink)
-        shape(112, 19, 208, 208, paper)
-        box(mascot, 162, 80, 46, 56, ink, 9).Rotation = -24
-        box(mascot, 227, 80, 46, 56, ink, 9).Rotation = 24
-        shape(156, 96, 122, 96, ink)
-        for _, x in ipairs({ 180, 226 }) do
-            shape(x, 120, 28, 19, paper)
-            shape(x + 12, 119, 9, 12, ink)
+        for key, job in pairs(sequences) do
+            if not key.Parent then
+                sequences[key] = nil
+            else
+                job.elapsed += seconds
+                local t = animationsEnabled and unit(job.elapsed / job.length) or 1
+                job.draw(t)
+                if t >= 1 and sequences[key] == job then
+                    sequences[key] = nil
+                    if job.complete then
+                        job.complete()
+                    end
+                end
+            end
         end
-        shape(76, 165, 280, 94, ink)
-        shape(83, 172, 266, 80, paper)
-        shape(34, 149, 364, 81, ink)
-        shape(41, 156, 350, 67, paper)
-        for _, x in ipairs({ 106, 202, 298 }) do
-            shape(x, 176, 27, 27, ink)
-        end
-        return mascot
     end
 
     local function animate(target, duration, properties, style, delay)
         if not animationsEnabled then
+            tweens:Create(target, TweenInfo.new(0), properties):Play()
             for property, value in pairs(properties) do
                 target[property] = value
             end
             return
         end
-        local easing = style or Enum.EasingStyle.Quart
-        local info = TweenInfo.new(duration, easing, Enum.EasingDirection.Out, 0, false, delay or 0)
+        local info = TweenInfo.new(
+            duration / speed,
+            style or Enum.EasingStyle.Quart,
+            Enum.EasingDirection.Out,
+            0,
+            false,
+            (delay or 0) / speed
+        )
         tweens:Create(target, info, properties):Play()
+    end
+
+    local function bloom(parent, x, y, size, color)
+        if not animationsEnabled then
+            return
+        end
+        local disk = box(parent, x, y, 1, 1, color, 999)
+        disk.AnchorPoint = vector(0.5, 0.5)
+        disk.BackgroundTransparency = 1
+        disk.ZIndex = 5
+        local ring = make("UIStroke", disk, { Thickness = 3, Color = color })
+        sequence(disk, 0.42, function(t)
+            local diameter = size * (0.38 + 0.62 * out(t))
+            disk.Size = offset(diameter, diameter)
+            ring.Transparency = 0.1 + 0.9 * smooth(t)
+            ring.Thickness = 3.5 - 2.8 * t
+        end, function()
+            disk:Destroy()
+        end)
     end
 
     local function arrive(target, delay, dx, dy)
@@ -220,7 +273,9 @@ function Miso:CreateWindow(options)
         control.Text, control.AutoButtonColor, control.Name = "", false, name
         local buttonScale = make("UIScale", control, { Scale = 1 })
         local function pulse(value)
-            animate(buttonScale, 0.16, { Scale = value })
+            spring(buttonScale, buttonScale.Scale, value, value < 1 and 48 or 26, function(size)
+                buttonScale.Scale = size
+            end)
         end
         control.MouseEnter:Connect(function()
             pulse(1.018)
@@ -229,16 +284,296 @@ function Miso:CreateWindow(options)
             pulse(1)
         end)
         control.MouseButton1Down:Connect(function()
-            pulse(0.975)
+            pulse(0.94)
         end)
         control.MouseButton1Up:Connect(function()
             pulse(1)
         end)
         control.Activated:Connect(function()
             pulse(1)
+            if background then
+                bloom(
+                    control,
+                    width / 2,
+                    height / 2,
+                    math.min(98, height * 1.22),
+                    background == accent and paper or accent
+                )
+            end
             action()
         end)
         return control
+    end
+
+    local ocean = {
+        night = Color3.fromHex("0B2941"),
+        water = Color3.fromHex("057D90"),
+        light = Color3.fromHex("82E4D8"),
+        foam = Color3.fromHex("D5FFF2"),
+        mint = Color3.fromHex("68E3AC"),
+        jade = Color3.fromHex("16AB92"),
+        pine = Color3.fromHex("166866"),
+        rock = Color3.fromHex("28536A"),
+        slate = Color3.fromHex("487F89"),
+        coral = Color3.fromHex("FF7954"),
+        red = Color3.fromHex("CF494A"),
+        peach = Color3.fromHex("FFBA83"),
+        yellow = Color3.fromHex("FFD16E"),
+        sand = Color3.fromHex("FFEFCF"),
+    }
+
+    local function art(parent, x, y, w, h, color, r, angle)
+        local part = box(parent, x, y, w, h, color, r or 200)
+        part.AnchorPoint = vector(0.5, 0.5)
+        part.Rotation = angle or 0
+        return part
+    end
+    local function rig(parent, x, y, size)
+        local layer = box(parent, x, y, 0, 0)
+        local scale = make("UIScale", layer, { Scale = size or 1 })
+        return layer, scale
+    end
+    local function pearl(parent, x, y, r, color)
+        local part = art(parent, x, y, r, r, color)
+        part.BackgroundTransparency = 0.86
+        make("UIStroke", part, { Thickness = math.min(2, r / 8), Color = color, Transparency = 0.25 })
+        art(part, r * 0.35, r * 0.29, r * 0.27, r * 0.15, white, nil, -32)
+        return part
+    end
+    local function stampOctopus(parent, x, y, scale)
+        local root = rig(parent, x, y, scale)
+        for i = -2, 2 do
+            art(root, i * 13, 16 - math.abs(i) * 2, 12, 24, ocean.red, 12, -i * 15)
+        end
+        art(root, 0, -7, 63, 54, ocean.coral)
+        for _, side in ipairs({ -1, 1 }) do
+            art(root, side * 13, -5, 14, 17, ocean.night)
+            art(root, side * 13 - 2, -9, 5, 5, white)
+            art(root, side * 22, 5, 8, 4, ocean.peach)
+        end
+        art(root, -9, -25, 14, 5, ocean.sand, nil, -18)
+        return root
+    end
+
+    local function octopus(parent)
+        local root, scale = rig(parent, 0, 0, 1)
+        root.Name = "Mochi"
+        local arms = {}
+        for n = 1, 4 do
+            for _, side in ipairs({ -1, 1 }) do
+                local chain = {}
+                local count = n == 4 and 13 or 8
+                for i = 1, count do
+                    chain[i] = art(root, 0, 0, 24, 24, n % 2 == 0 and ocean.coral or ocean.red)
+                end
+                local spots = {}
+                for i = 1, 3 do
+                    spots[i] = art(root, 0, 0, 7, 7, ocean.peach)
+                end
+                table.insert(arms, { side = side, index = n, parts = chain, spots = spots })
+            end
+        end
+        local face = rig(root, 0, 0)
+        art(face, 0, 7, 181, 174, ocean.red)
+        art(face, 0, -4, 182, 171, ocean.coral)
+        art(face, -32, -61, 38, 13, ocean.peach, nil, -23)
+        art(face, -57, -43, 12, 12, ocean.peach)
+        for i = 1, 3 do
+            art(face, 42 + i * 7, -51 + i * 9, 11 - i, 11 - i, ocean.red)
+        end
+        local eyes = {}
+        for _, side in ipairs({ -1, 1 }) do
+            local eye = rig(face, 39 * side, 6)
+            local sclera = art(eye, 0, 0, 42, 51, ocean.sand)
+            local pupil = art(eye, 0, 1, 31, 40, ocean.night)
+            local shine = art(eye, -5, -8, 11, 11, white)
+            local glint = art(eye, 6, 10, 5, 5, ocean.light)
+            table.insert(eyes, { sclera, pupil, shine, glint })
+            art(face, side * 65, 29, 24, 11, ocean.peach)
+        end
+        art(face, 0, 30, 24, 21, ocean.night)
+        art(face, 0, 22, 32, 13, ocean.coral)
+        art(face, 1, 36, 12, 6, ocean.peach)
+        local hat = rig(face, 11, -79)
+        art(hat, 0, -16, 74, 39, paper, 14)
+        art(hat, 0, -4, 87, 20, ocean.night, 9)
+        art(hat, 0, -4, 13, 13, ocean.yellow)
+        art(hat, 0, -33, 22, 7, white)
+        local function pose(t, x, y, size, reach, pull, tilt)
+            root.Position = offset(x, y)
+            scale.Scale = size
+            local flap = math.sin(t * 3)
+            face.Rotation = tilt + flap * 2
+            face.Position = offset(0, 3 * flap)
+            hat.Rotation = 12 + math.sin(t * 3 - 0.6) * 5
+            local blink = unit(1 - math.abs((t + 1.85) % 3.7 - 2.79) / 0.095)
+            local look = 5 * math.sin(t * 1.7)
+            for _, eye in ipairs(eyes) do
+                eye[1].Size = offset(42, 51 - 48 * blink)
+                eye[2].Size = offset(31, 40 - 36 * blink)
+                eye[2].Position = offset(look, 1)
+                eye[3].Position = offset(look - 5, -8)
+                eye[4].Position = offset(look + 6, 10)
+                eye[3].Visible = blink < 0.38
+                eye[4].Visible = blink < 0.38
+            end
+            for _, arm in ipairs(arms) do
+                local n, side = arm.index, arm.side
+                local stretch = n == 4 and reach or 0
+                local phase = t * 3.15 + n * 1.1 + side * 0.65
+                local x0 = side * (n * 17 - 10)
+                local y0 = 58 - n * 4
+                local tipX = side * (24 + (n - 1) * 39 + 10 * math.cos(phase))
+                local tipY = 155 - n * n * 6 + 13 * math.sin(phase)
+                tipX += (side * pull - tipX) * stretch
+                tipY += (65 - tipY) * stretch
+                local bendX = side * (x0 * side + n * 13 + 23 * math.sin(phase - 1.6) + stretch * pull * 0.45)
+                local bendY = 98 + n * 11 + 16 * math.cos(phase - 1.2) - stretch * 45
+                local px, py = x0, y0
+                for i, part in ipairs(arm.parts) do
+                    local u = i / #arm.parts
+                    local inv = 1 - u
+                    local wave = math.sin(phase - u * 4) * math.sin(u * math.pi) * 9
+                    local nx = inv * inv * x0 + 2 * u * inv * bendX + u * u * tipX + wave
+                    local ny = inv * inv * y0 + 2 * u * inv * bendY + u * u * tipY + side * wave
+                    local dx, dy = nx - px, ny - py
+                    local weight = 34 - 19 * u
+                    part.Size = offset(math.sqrt(dx * dx + dy * dy) + weight, weight)
+                    part.Rotation = math.deg(math.atan2(dy, dx))
+                    part.Position = offset((px + nx) / 2, (py + ny) / 2)
+                    local spot = arm.spots[#arm.parts - i + 1]
+                    if spot then
+                        spot.Position = offset(nx, ny + 3)
+                    end
+                    px, py = nx, ny
+                end
+            end
+        end
+        return pose
+    end
+
+    local function reef(parent, w, h, wide)
+        local water = box(parent, 0, 0, w, h, ocean.water, 28)
+        water.Name = "Lagoon"
+        water.ClipsDescendants = true
+        water.BackgroundColor3 = white
+        make(
+            "UIGradient",
+            water,
+            { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("2ABBB9"), Color3.fromHex("0B3452")) }
+        )
+        local plants, bubbles, school = {}, {}, {}
+        for _, fraction in ipairs({ 0.27, 0.39, 0.8 }) do
+            local beam = art(
+                water,
+                w * fraction,
+                h * 0.17,
+                w * (fraction == 0.39 and 0.035 or 0.11),
+                h * 1.08,
+                ocean.foam,
+                12,
+                24
+            )
+            beam.BackgroundTransparency = 0.91
+            make("UIGradient", beam, { Rotation = 90, Transparency = NumberSequence.new(0, 1) })
+        end
+        for i = 1, (wide and 23 or 11) do
+            local diameter = 6 + (i * 11) % 19
+            local bubble = pearl(water, 0, 0, diameter, ocean.light)
+            table.insert(
+                bubbles,
+                {
+                    node = bubble,
+                    x = 28 + (i * 137) % (w - 56),
+                    offset = i * 0.618,
+                    rate = 0.085 + (i % 6) * 0.012,
+                }
+            )
+        end
+        local function fish(x, y, size, side, color)
+            local body = rig(water, x, y, size)
+            art(body, 0, 0, 42, 25, color)
+            art(body, side * 11, -2, 6, 6, ocean.night)
+            local tail = art(body, -side * 24, 0, 16, 16, color, 3, 45)
+            art(body, -side * 6, 3, 13, 6, ocean.sand, nil, side * 20)
+            table.insert(school, { body = body, tail = tail, x = x, y = y, side = side })
+        end
+        fish(w * 0.2, h * 0.26, 0.84, 1, ocean.yellow)
+        fish(w * 0.13, h * 0.18, 0.54, 1, ocean.peach)
+        fish(w * 0.85, h * 0.34, 0.72, -1, ocean.light)
+        local ground = box(water, 0, 0, w, h)
+        local function kelp(x, y, size, side, seed)
+            local stalk = rig(ground, x, y, size)
+            art(stalk, 0, -57, 7, 117, ocean.jade)
+            for i = 1, 6 do
+                local sign = i % 2 == 0 and side or -side
+                art(
+                    stalk,
+                    sign * 11,
+                    -i * 16 - 11,
+                    15,
+                    39,
+                    i % 3 == 0 and ocean.mint or ocean.jade,
+                    12,
+                    sign * 36
+                )
+            end
+            art(stalk, 0, -122, 16, 42, ocean.mint)
+            table.insert(plants, { stem = stalk, side = side, seed = seed })
+        end
+        local function stone(x, y, size)
+            local rock = rig(ground, x, y, size)
+            art(rock, 0, 0, 104, 70, ocean.night, 29)
+            art(rock, -3, -8, 99, 58, ocean.rock, 24)
+            art(rock, -16, -26, 45, 11, ocean.slate, 10, -4)
+            art(rock, 15, -7, 19, 10, ocean.night)
+            art(rock, 29, 3, 9, 7, ocean.night)
+        end
+        local function star(x, y)
+            local body = rig(ground, x, y)
+            for i = 1, 5 do
+                local a = math.pi * 0.4 * i
+                art(body, math.sin(a) * 11, -math.cos(a) * 11, 11, 26, ocean.yellow, 9, math.deg(a))
+            end
+            art(body, 0, 0, 10, 10, ocean.peach)
+        end
+        for _, side in ipairs({ -1, 1 }) do
+            local edge = side < 0 and 0 or w
+            local function edgeX(x)
+                return edge - side * x
+            end
+            kelp(edgeX(53), h - 44, wide and 1.62 or 1.04, side, 1)
+            kelp(edgeX(101), h - 29, wide and 1.14 or 0.63, -side, 2)
+            stone(edgeX(65), h - 32, 1.32)
+            stone(edgeX(125), h - 13, 0.82)
+            stone(edgeX(18), h - 2, 0.87)
+            star(edgeX(91), h - 39)
+            if wide then
+                kelp(edgeX(236), h - 5, 0.88, side, 4)
+                stone(edgeX(188), h - 5, 0.64)
+                stone(edgeX(277), h - 3, 0.94)
+            end
+        end
+        for i = 1, 9 do
+            art(ground, w / 2 + (i - 5) * 31, h - 6 - i % 3 * 6, 18 + i % 4 * 4, 10 + i % 3 * 5, ocean.slate)
+        end
+        local function sway(t)
+            for _, plant in ipairs(plants) do
+                plant.stem.Rotation = -plant.side * 6 + 7 * math.sin(t * 1.75 + plant.seed)
+            end
+            for _, bubble in ipairs(bubbles) do
+                local age = (bubble.offset + t * bubble.rate) % 1
+                bubble.node.Position =
+                    offset(bubble.x + 13 * math.sin(age * 8 + bubble.offset), h + 14 - (h + 40) * age)
+            end
+            for i, f in ipairs(school) do
+                f.body.Position =
+                    offset(f.x + f.side * 20 * math.sin(t * 1.2 + i), f.y + 7 * math.cos(i + t * 2))
+                f.tail.Rotation = 45 + 22 * math.sin(t * 8 + i)
+            end
+        end
+        sway(0)
+        return water, sway
     end
 
     local gui = make("ScreenGui", playerGui, {
@@ -259,6 +594,8 @@ function Miso:CreateWindow(options)
     local alive = true
     gui.Destroying:Connect(function()
         alive = false
+        table.clear(sequences)
+        table.clear(springs)
         sliderDrag = nil
         capturing = nil
         for _, c in ipairs(connections) do
@@ -279,7 +616,7 @@ function Miso:CreateWindow(options)
         openWindow()
     end)
     mini.Visible = false
-    icon(mini, "squid", 9, 6, 36, 42)
+    stampOctopus(mini, 27, 29, 0.66)
     local dragOffset = vector(0, 0)
 
     local function fitWindow()
@@ -295,11 +632,47 @@ function Miso:CreateWindow(options)
     watch(surface:GetPropertyChangedSignal("AbsoluteSize"), fitWindow)
     fitWindow()
     local closed, hidden = false, false
-    local transitionId = 0
 
     local stopSlider
+    local cancelIntro
+    local openness = 1
+    local function fly(to, close)
+        if cancelIntro then
+            cancelIntro(true)
+        end
+        local start = openness
+        mini.Visible = false
+        panel.Visible = true
+        local duration = to == 1 and 0.48 or 0.38
+        sequence(panel, duration, function(t)
+            local mix = to == 1 and out(t) or smooth(t)
+            openness = start + (to - start) * mix
+            fitWindow()
+            local width = surface.AbsoluteSize.X
+            local height = surface.AbsoluteSize.Y
+            local rest = windowScale.Scale
+            local lift = math.sin(math.pi * openness)
+            local px = (39 - width / 2) * (1 - openness) + dragOffset.X * openness
+            local py = (117 - height / 2) * (1 - openness) + dragOffset.Y * openness
+            panel.Position = UDim2.new(0.5, px, 0.5, py - lift * math.min(96, height * 0.16))
+            windowScale.Scale = math.max(0.01, rest * (0.055 + 0.945 * openness))
+        end, function()
+            if close then
+                gui:Destroy()
+                return
+            end
+            if to == 0 then
+                panel.Visible = false
+                mini.Visible = true
+                bloom(mini, 27, 27, 76, accent)
+            else
+                fitWindow()
+            end
+        end)
+    end
+
     local function hideWindow(close)
-        if closed or (hidden and not close) then
+        if closed or not alive or (hidden and not close) then
             return
         end
         stopSlider()
@@ -309,35 +682,15 @@ function Miso:CreateWindow(options)
             old:Refresh()
         end
         closed, hidden = close, true
-        transitionId += 1
-        local ticket = transitionId
-        animate(panel, 0.2, { Position = panel.Position + offset(0, 28) }, Enum.EasingStyle.Quad)
-        task.delay(animationsEnabled and 0.21 or 0, function()
-            if not alive or ticket ~= transitionId then
-                return
-            end
-            if close then
-                gui:Destroy()
-                return
-            end
-            panel.Visible = false
-            mini.Visible = true
-            arrive(mini, 0, -35, 0)
-        end)
+        fly(0, close)
     end
 
     openWindow = function()
-        if closed then
+        if closed or not alive then
             return
         end
-        transitionId += 1
         hidden = false
-        mini.Visible = false
-        panel.Visible = true
-        fitWindow()
-        local goal = panel.Position
-        panel.Position = goal + offset(0, 18)
-        animate(panel, 0.28, { Position = goal })
+        fly(1, false)
     end
 
     watch(inputService.InputBegan, function(key, processed)
@@ -373,14 +726,14 @@ function Miso:CreateWindow(options)
         end
     end)
 
-    box(panel, 126, 2, 2, 630, ink)
-    box(panel, 163, 544, 892, 2, ink)
-    icon(panel, "squid", 24, 36, 80, 92)
+    local divider = box(panel, 126, 2, 2, 630, ink)
+    local baseline = box(panel, 163, 544, 892, 2, ink)
+    local logo = stampOctopus(panel, 64, 82, 1.18)
     local title = label(panel, options.Title or "miso hub", 162, 12, 630, 78, 52, ink, false, true)
     local badge = box(panel, 465, 34, 82, 34, nil, 18)
     alignFlat(badge)
     make("UIStroke", badge, { Thickness = 2.5, Color = ink })
-    label(badge, options.Version or "v2.0", 0, 0, 82, 34, 22, ink, true)
+    label(badge, options.Version or "v4.0", 0, 0, 82, 34, 22, ink, true)
     local function alignBadge()
         local bounds = game:GetService("TextService")
             :GetTextSize(title.Text, title.TextSize, title.Font, vector(10000, 80))
@@ -431,6 +784,11 @@ function Miso:CreateWindow(options)
 
     local showPage
     local sidebar, favorites, recent = {}, {}, {}
+    local indicator = box(panel, 64, 211, 89, 80, accent, 21)
+    indicator.AnchorPoint = vector(0.5, 0.5)
+    local markerY = 211
+    local navIndex = { Home = 1, Pages = 2, Controls = 3, Settings = 4 }
+    local pageNumber = 1
     local activeTab, currentPage
     alignFlat(canvas)
     local tabLayer = box(panel, 140, 94, 940, 448)
@@ -439,6 +797,7 @@ function Miso:CreateWindow(options)
     stopSlider = function()
         if sliderDrag then
             sliderDrag.Scroll.ScrollingEnabled = true
+            animate(sliderDrag.Scale, 0.32, { Scale = 1 }, Enum.EasingStyle.Back)
             sliderDrag = nil
         end
     end
@@ -462,10 +821,11 @@ function Miso:CreateWindow(options)
         dragInput = nil
         stopSlider()
     end)
-    local cat, shadow, starA, starB
+    local lagoon, homeMotion
+    local oceanTime = 0
 
     local function showHome(intro)
-        local delay = intro and 0.48 or 0
+        local delay = intro and 0.035 or 0
         local hello = label(canvas, options.Greeting or "Hello!", 20, 58, 405, 132, 102, ink, false, true)
         local ready = label(canvas, options.Subtitle or "Ready to play?", 25, 185, 390, 55, 35, grey)
         local browse = button(canvas, "Browse pages", 22, 270, 322, 70, accent, 38, function()
@@ -473,24 +833,27 @@ function Miso:CreateWindow(options)
         end)
         label(browse, "Browse pages", 17, 0, 240, 70, 28, white, true)
         icon(browse, "arrow-up-right", 251, 17, 36, 36, white)
-        shadow = icon(canvas, "oval", 630, 405, 394, 27)
-        shadow.AnchorPoint = vector(0.5, 0.5)
-        shadow.ScaleType = Enum.ScaleType.Stretch
-        if shadow.Image == "" then
-            shadow.BackgroundColor3 = ink
-            shadow.BackgroundTransparency = 0
-            make("UICorner", shadow, { CornerRadius = UDim.new(1, 0) })
+        if not lagoon then
+            local sway
+            lagoon, sway = reef(panel, 460, 416, false)
+            local swim = octopus(lagoon)
+            homeMotion = function(t)
+                sway(t)
+                local pulse = math.sin((t - 3) * 2.4)
+                swim(t, 230 + 9 * math.sin((t - 3) * 1.4), 158 + 10 * pulse, 1, 0, 0, 4 * pulse)
+            end
         end
-        cat = drawMascot(canvas)
-        cat.AnchorPoint = vector(0.5, 0.5)
-        starA = icon(canvas, "glint", 500, 8, 38, 49)
-        starB = icon(canvas, "glint", 811, 193, 37, 47)
+        lagoon.Visible = true
+        lagoon.Position = offset(574, 102)
+        if intro then
+            oceanTime = 3
+        else
+            arrive(lagoon, 0, 34, 0)
+        end
+        homeMotion(oceanTime)
         arrive(hello, delay, -34, 0)
         arrive(ready, delay + 0.07, 0, 20)
         arrive(browse, delay + 0.13, 0, 28)
-        arrive(cat, delay, 82, -20)
-        arrive(starA, delay + 0.18, 0, 15)
-        arrive(starB, delay + 0.25, 0, 15)
     end
 
     local function scrolling(parent, name, x, y, w, h)
@@ -526,34 +889,111 @@ function Miso:CreateWindow(options)
             { Color = accent, Thickness = 2, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }
         )
         field.Focused:Connect(function()
-            animate(border, 0.2, { Transparency = 0, Color = accent })
+            animate(border, 0.19, { Transparency = 0, Color = accent, Thickness = 3 })
+            animate(field, 0.2, { BackgroundColor3 = white })
         end)
         field.FocusLost:Connect(function()
-            animate(border, 0.2, { Transparency = 1 })
+            animate(border, 0.25, { Transparency = 1, Thickness = 1 })
+            animate(field, 0.22, { BackgroundColor3 = paper })
         end)
         return field
     end
 
-    local toast, overlay
+    local overlay
+    local notices = {}
+    local function arrangeNotices()
+        local viewport = surface.AbsoluteSize
+        local size = math.clamp(math.min(viewport.X * 0.78 / 372, viewport.Y / 465), 0.4, 1)
+        for i, notice in ipairs(notices) do
+            notice.scale.Scale = size
+            local target = 14 + (i - 1) * 119 * size
+            if notice.y == nil then
+                notice.y = target
+            end
+            spring(notice.holder, notice.y, target, 23, function(y)
+                notice.y = y
+                notice.holder.Position = offset(viewport.X - 14, y)
+            end)
+            notice.holder.Position = offset(viewport.X - 14, notice.y)
+        end
+    end
+    watch(surface:GetPropertyChangedSignal("AbsoluteSize"), arrangeNotices)
+
     function window:Notify(message, seconds)
         if not alive then
             return
         end
-        if toast then
-            toast:Destroy()
+        local info = type(message) == "table" and message or { Text = tostring(message) }
+        local duration = math.clamp(tonumber(info.Duration or seconds) or 3, 0.6, 30)
+        local holder, noticeScale = rig(surface, 0, 0)
+        holder.ZIndex = 42
+        holder.Name = "TideNotice"
+        local card = box(holder, -372, 0, 372, 108, ocean.night, 23)
+        make("UIStroke", card, { Color = ocean.light, Thickness = 1.5, Transparency = 0.38 })
+        local badge = art(card, 53, 51, 74, 74, ocean.water)
+        local mark
+        if info.Image or info.Icon then
+            mark = icon(badge, info.Image or info.Icon, 14, 14, 46, 46, white)
+        else
+            mark = stampOctopus(badge, 37, 39, 0.83)
         end
-        local notice = box(panel, 194, 538, 790, 80, ink, 23)
-        toast = notice
-        notice.ZIndex = 10
-        icon(notice, "bell", 23, 20, 40, 40, white)
-        label(notice, tostring(message), 86, 0, 680, 80, 27, white)
-        arrive(notice, 0, 0, 24)
-        task.delay(seconds or 2.4, function()
-            if toast == notice and alive then
-                toast = nil
-                notice:Destroy()
+        local small = pearl(card, 80, 23, 13, ocean.foam)
+        local large = pearl(card, 26, 76, 10, ocean.foam)
+        label(card, info.Title or "Miso", 103, 10, 208, 29, 19, ocean.light, false, true)
+        local body = label(card, info.Text or "", 103, 38, 238, 53, 19, paper)
+        body.TextWrapped = true
+        local line = box(card, 22, 97, 328, 4, ocean.rock, 4)
+        local timeLeft = box(line, 0, 0, 328, 4, ocean.mint, 4)
+        local notice = { holder = holder, scale = noticeScale, age = 0 }
+        local dismissed = false
+        local function dismiss()
+            if dismissed or not alive then
+                return
             end
+            dismissed = true
+            local at = table.find(notices, notice)
+            if at then
+                table.remove(notices, at)
+            end
+            springs[holder] = nil
+            local start = card.Position
+            sequence(card, 0.32, function(t)
+                card.Position = start + offset(419 * t * t, -13 * math.sin(t * math.pi))
+            end, function()
+                holder:Destroy()
+            end)
+            arrangeNotices()
+        end
+        local close = button(card, "Dismiss", 320, 0, 52, 48, nil, nil, dismiss)
+        icon(close, "x", 15, 13, 22, 22, ocean.foam)
+        if #notices >= 3 then
+            notices[#notices].Dismiss()
+        end
+        notice.Dismiss = dismiss
+        table.insert(notices, 1, notice)
+        arrangeNotices()
+        sequence(card, 0.49, function(t)
+            local remaining = 1 - t
+            local slide = remaining ^ 3 - 0.97 * math.sin(t * math.pi) * remaining ^ 2
+            card.Position = offset(-372 + 394 * slide, 16 * math.sin(t * math.pi) * remaining)
         end)
+        function notice:Step(dt)
+            self.age += dt
+            local phase = self.age * speed
+            if animationsEnabled then
+                timeLeft.Size = offset(328 * (1 - unit(self.age / duration)), 4)
+                if not info.Image and not info.Icon then
+                    mark.Position = offset(37, 39 + 3 * math.sin(phase * 4))
+                    mark.Rotation = 6 * math.sin(phase * 4)
+                end
+                small.Position = offset(80, 20 + 5 * math.sin(phase * 3))
+                large.Position = offset(26, 72 + 5 * math.cos(phase * 3))
+            end
+            if self.age >= duration then
+                dismiss()
+            end
+        end
+        return dismiss
     end
 
     function window:Confirm(config)
@@ -564,14 +1004,28 @@ function Miso:CreateWindow(options)
         overlay.ZIndex = 20
         overlay.Text = ""
         overlay.AutoButtonColor = false
-        overlay.BackgroundTransparency = 0.55
+        overlay.BackgroundTransparency = 1
+        animate(overlay, 0.24, { BackgroundTransparency = 0.55 })
         local card = box(overlay, 213, 170, 660, 294, paper, 26)
         label(card, config.Title or "Confirm", 30, 15, 600, 65, 37, ink, false, true)
         local body = label(card, config.Text or "", 30, 84, 600, 90, 26, grey)
         body.TextWrapped = true
+        local modal = overlay
+        local finished = false
         local function finish(result)
-            overlay:Destroy()
-            overlay = nil
+            if finished then
+                return
+            end
+            finished = true
+            animate(card, 0.16, { Position = offset(543, 351) })
+            sequence(modal, 0.17, function(t)
+                modal.BackgroundTransparency = 0.55 + 0.45 * t
+            end, function()
+                if modal == overlay then
+                    overlay = nil
+                end
+                modal:Destroy()
+            end)
             call(config.Callback, result)
         end
         for i, name in ipairs({ "Cancel", config.Accept or "Confirm" }) do
@@ -590,13 +1044,17 @@ function Miso:CreateWindow(options)
             )
             label(action, name, 0, 0, 290, 73, 26, i == 1 and ink or white, true)
         end
-        arrive(card, 0, 0, 24)
+        card.AnchorPoint = vector(0.5, 0.5)
+        card.Position = offset(543, 317)
+        local cardScale = make("UIScale", card, { Scale = 0.85 })
+        animate(cardScale, 0.36, { Scale = 1 }, Enum.EasingStyle.Back)
+        arrive(card, 0, 0, 38)
     end
 
     function window:Realign()
         dragOffset = vector(0, 0)
         for _, item in ipairs(panel:GetDescendants()) do
-            if item:IsA("GuiObject") and not (cat and item:IsDescendantOf(cat)) then
+            if item:IsA("GuiObject") and not (lagoon and item:IsDescendantOf(lagoon)) then
                 item.Rotation = 0
             end
         end
@@ -692,11 +1150,17 @@ function Miso:CreateWindow(options)
                     icon(hit, tab.Icon, 22, 30, 54, 54, accent)
                     label(hit, tab.Name, 94, 8, 248, 55, 30, ink, false, true)
                     label(hit, tab.Description, 94, 59, 267, 42, 22, grey)
+                    local starIcon
                     local star = button(card, "Favorite", 352, 16, 78, 78, nil, nil, function()
                         favorites[tab] = not favorites[tab]
-                        refresh()
+                        if name == "Favorites" then
+                            refresh()
+                            return
+                        end
+                        animate(starIcon, 0.17, { ImageColor3 = favorites[tab] and accent or grey })
+                        bloom(starIcon, 21, 21, 64, accent)
                     end)
-                    icon(star, "star", 18, 18, 42, 42, favorites[tab] and accent or grey)
+                    starIcon = icon(star, "star", 18, 18, 42, 42, favorites[tab] and accent or grey)
                     arrive(card, math.min(count, 4) * 0.035, 0, 13)
                     count += 1
                 end
@@ -723,7 +1187,7 @@ function Miso:CreateWindow(options)
         setting(81, "Animations", animationsEnabled, function()
             animationsEnabled = not animationsEnabled
         end)
-        setting(167, "Floating mascot", mascotEnabled, function()
+        setting(167, "Ocean motion", mascotEnabled, function()
             mascotEnabled = not mascotEnabled
         end)
         for i, color in ipairs({
@@ -769,6 +1233,11 @@ function Miso:CreateWindow(options)
         if not alive then
             return
         end
+        if cancelIntro then
+            cancelIntro(false)
+            panel.Visible = true
+        end
+        local changed = currentPage ~= page
         stopSlider()
         if capturing then
             local old = capturing
@@ -779,29 +1248,52 @@ function Miso:CreateWindow(options)
             activeTab.Frame.Visible = false
         end
         activeTab = nil
-        cat, shadow, starA, starB = nil, nil, nil, nil
+        if lagoon then
+            lagoon.Visible = false
+        end
         canvas:ClearAllChildren()
         currentPage = page
         local isTab = type(page) == "table"
         tabLayer.Visible = isTab
         canvas.Visible = not isTab
         local active = isTab and "Controls" or sidebar[page] and page or "Pages"
+        local nextNumber = navIndex[active]
+        local direction = nextNumber >= pageNumber and 1 or -1
+        pageNumber = nextNumber
+        local destination = 211 + (nextNumber - 1) * 101
+        animate(indicator, 0.23, { BackgroundColor3 = accent })
+        spring(indicator, markerY, destination, 22, function(y)
+            markerY = y
+            indicator.Position = offset(64, y)
+            indicator.Size = offset(89, 80 + math.min(22, math.abs(destination - y) * 0.16))
+        end)
         for key, pair in pairs(sidebar) do
             local on = key == active
-            animate(pair[1], 0.18, { BackgroundTransparency = on and 0 or 1, BackgroundColor3 = accent })
+            pair[1].BackgroundTransparency = 1
             animate(pair[2], 0.18, { ImageColor3 = on and white or ink })
         end
         if isTab then
             activeTab = page
             page.Frame.Visible = true
             page.Frame.Position = offset(0, 0)
-            arrive(page.Frame, 0, 15, 0)
+            if changed then
+                arrive(page.Frame, 0, 48 * direction, 0)
+                local layout = page.Layout
+                layout.Padding = UDim.new(0, 26)
+                animate(layout, 0.38, { Padding = UDim.new(0, 12) })
+            end
         elseif page == "Home" then
             showHome(intro)
         elseif page == "Settings" then
             showSettings()
         else
             showDirectory(page)
+        end
+        if changed and not isTab and page ~= "Home" then
+            canvas.Position = offset(140, 94)
+            arrive(canvas, 0, 32 * direction, 0)
+        elseif page == "Home" then
+            animate(canvas, 0.1, { Position = offset(140, 94) })
         end
     end
 
@@ -852,11 +1344,24 @@ function Miso:CreateWindow(options)
         local starIcon
         local star = button(frame, "Favorite", 804, 4, 78, 70, nil, nil, function()
             favorites[tab] = not favorites[tab]
-            starIcon.ImageColor3 = favorites[tab] and accent or grey
+            animate(starIcon, 0.19, { ImageColor3 = favorites[tab] and accent or grey })
+            bloom(starIcon, 21, 21, 64, accent)
         end)
         starIcon = icon(star, "star", 18, 14, 42, 42, grey)
         local scroll = scrolling(frame, "Controls", 20, 84, 904, 354)
-        make("UIListLayout", scroll, { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 12) })
+        scroll.InputBegan:Connect(function(event)
+            if
+                event.UserInputType == Enum.UserInputType.Touch
+                or event.UserInputType == Enum.UserInputType.MouseWheel
+            then
+                sequences[scroll] = nil
+            end
+        end)
+        tab.Layout = make(
+            "UIListLayout",
+            scroll,
+            { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 12) }
+        )
         local order = 0
         function tab:Select()
             if self.Removed then
@@ -1027,9 +1532,16 @@ function Miso:CreateWindow(options)
             header(row, config, 685)
             local track = box(row, 747, 20, 107, 56, grey, 30)
             local thumb = box(track, 6, 6, 44, 44, white, 22)
+            local thumbPosition = 0
             item.Paint = function(on)
                 animate(track, 0.2, { BackgroundColor3 = on and accent or grey })
-                animate(thumb, 0.22, { Position = offset(on and 57 or 6, 6) })
+                local goal = on and 1 or 0
+                spring(thumb, thumbPosition, goal, 28, function(p)
+                    thumbPosition = unit(p)
+                    local stretch = math.sin(thumbPosition * math.pi) * 12
+                    thumb.Size = offset(44 + stretch, 44)
+                    thumb.Position = offset(6 + thumbPosition * 51 - stretch / 2, 6)
+                end)
             end
             item.Normalize = function(value)
                 return value == true
@@ -1037,6 +1549,7 @@ function Miso:CreateWindow(options)
             button(row, "Toggle", 0, 0, 882, 96, nil, nil, function()
                 if item.Enabled then
                     item:Set(not item.Value)
+                    bloom(track, item.Value and 79 or 28, 28, 68, item.Value and accent or grey)
                 end
             end)
             return item:Set(config.Default, true)
@@ -1045,7 +1558,7 @@ function Miso:CreateWindow(options)
             local item, row = rowFor(config, 96)
             local caption = header(row, config, 717)
             local action = box(row, 781, 13, 70, 70, accent, 20)
-            icon(action, "arrow-up-right", 14, 14, 42, 42, white)
+            local arrow = icon(action, "arrow-up-right", 14, 14, 42, 42, white)
             item.Paint = function()
                 action.BackgroundColor3 = accent
             end
@@ -1054,6 +1567,11 @@ function Miso:CreateWindow(options)
             end
             function item:Press()
                 if self.Enabled and not self.Removed then
+                    sequence(arrow, 0.32, function(t)
+                        local kick = math.sin(math.pi * t) * (1 - t) * 14
+                        arrow.Position = offset(14 + kick, 14 - kick)
+                    end)
+                    bloom(action, 35, 35, 90, accent)
                     call(self.Callback)
                 end
             end
@@ -1074,6 +1592,8 @@ function Miso:CreateWindow(options)
             local knob = box(track, 0, 6, 37, 37, accent, 19)
             knob.AnchorPoint = vector(0.5, 0.5)
             box(knob, 10, 10, 17, 17, white, 9)
+            local knobScale = make("UIScale", knob, { Scale = 1 })
+            local displayed = 0
             item.Normalize = function(value)
                 local n = math.clamp(tonumber(value) or low, low, high)
                 if n == high then
@@ -1088,8 +1608,11 @@ function Miso:CreateWindow(options)
                 valueLabel.TextColor3 = accent
                 fill.BackgroundColor3 = accent
                 knob.BackgroundColor3 = accent
-                fill.Size = UDim2.new(percent, 0, 1, 0)
-                knob.Position = UDim2.new(percent, 0, 0.5, 0)
+                spring(knob, displayed, percent, sliderDrag and 68 or 28, function(p)
+                    displayed = unit(p)
+                    fill.Size = UDim2.new(displayed, 0, 1, 0)
+                    knob.Position = UDim2.new(displayed, 0, 0.5, 0)
+                end)
             end
             local hit = box(row, 12, 48, 858, 76, nil, nil, "TextButton")
             hit.Text = ""
@@ -1111,7 +1634,9 @@ function Miso:CreateWindow(options)
                     item:Set(low + fraction * (high - low))
                 end
                 scroll.ScrollingEnabled = false
-                sliderDrag = { Input = event, Update = update, Scroll = scroll, Item = item }
+                animate(knobScale, 0.16, { Scale = 1.33 })
+                sliderDrag =
+                    { Input = event, Update = update, Scroll = scroll, Item = item, Scale = knobScale }
                 update(event.Position.X)
             end)
             return item:Set(config.Default or low, true)
@@ -1167,19 +1692,59 @@ function Miso:CreateWindow(options)
             end)
             local summary = label(toggle, "", 17, 0, 376, 70, 26)
             local arrow = icon(toggle, "chevron-down", 400, 16, 38, 38)
-            local menu = box(row, 18, 95, 846, 0)
+            local menu = box(row, 18, 97, 846, 0)
+            local optionRows = {}
+            local restoreY, targetY
+            local function scrollTo(y, seconds)
+                local start = scroll.CanvasPosition.Y
+                sequence(scroll, seconds, function(progress)
+                    scroll.CanvasPosition = vector(0, start + (y - start) * out(progress))
+                end)
+            end
             local function resize()
-                animate(row, 0.18, { Size = offset(882, expanded and 110 + 64 * #choices or 96) })
+                animate(
+                    row,
+                    expanded and 0.37 or 0.23,
+                    { Size = offset(882, expanded and 110 + 64 * #choices or 96) }
+                )
+                if expanded then
+                    for i, option in ipairs(optionRows) do
+                        if i > 7 then
+                            break
+                        end
+                        option.Position = offset(423, (i - 1) * 64 + 30)
+                        arrive(option, (i - 1) * 0.026, 0, -16)
+                    end
+                end
                 animate(arrow, 0.22, { Rotation = expanded and 180 or 0 })
             end
             function item:Open()
-                if #choices == 0 or not self.Enabled then
+                if expanded or #choices == 0 or not self.Enabled then
                     return
                 end
                 expanded = true
                 resize()
+                if activeTab == tab and scroll.AbsoluteSize.Y > 0 then
+                    local scale = math.max(windowScale.Scale, 0.01)
+                    local top = (row.AbsolutePosition.Y - scroll.AbsolutePosition.Y) / scale
+                    local viewport = scroll.AbsoluteSize.Y / scale
+                    local reveal = math.min(viewport, 122 + 64 * #choices)
+                    local distance = math.min(top, math.max(0, top + reveal - viewport))
+                    if math.abs(distance) > 1 then
+                        restoreY = scroll.CanvasPosition.Y
+                        targetY = math.max(0, restoreY + distance)
+                        scrollTo(targetY, 0.4)
+                    end
+                end
             end
             function item:Close()
+                if not expanded then
+                    return
+                end
+                if restoreY and (sequences[scroll] or math.abs(scroll.CanvasPosition.Y - targetY) < 5) then
+                    scrollTo(restoreY, 0.25)
+                end
+                restoreY, targetY = nil, nil
                 expanded = false
                 resize()
             end
@@ -1204,13 +1769,19 @@ function Miso:CreateWindow(options)
                 local text = multi and table.concat(value, ", ") or value
                 summary.Text = text and text ~= "" and text or (config.Placeholder or "Select")
                 for choice, mark in pairs(buttons) do
-                    mark.Visible = (multi and table.find(value, choice) ~= nil) or choice == value
+                    local selected = (multi and table.find(value, choice) ~= nil) or choice == value
+                    if selected and not mark.Visible then
+                        mark.Position = offset(775, 13)
+                        arrive(mark, 0, 0, 8)
+                    end
+                    mark.Visible = selected
                     mark.ImageColor3 = accent
                 end
             end
             function item:SetOptions(options, silent)
                 self:Close()
                 menu:ClearAllChildren()
+                table.clear(optionRows)
                 choices = {}
                 buttons = {}
                 for _, choice in ipairs(options) do
@@ -1236,6 +1807,7 @@ function Miso:CreateWindow(options)
                                 item:Set(choice)
                             end
                         end)
+                        table.insert(optionRows, option)
                         label(option, choice, 19, 0, 725, 60, 25)
                         buttons[choice] = icon(option, "check", 775, 13, 34, 34, accent)
                     end
@@ -1250,7 +1822,13 @@ function Miso:CreateWindow(options)
             local item, row = rowFor(config, 96)
             header(row, config, 207)
             local palette = config.Colors
-                or { orange, Color3.fromHex("316AD2"), Color3.fromHex("138261"), Color3.fromHex("8451CF"), ink }
+                or {
+                    orange,
+                    Color3.fromHex("316AD2"),
+                    Color3.fromHex("138261"),
+                    Color3.fromHex("8451CF"),
+                    ink,
+                }
             local field = makeInput(row, "Hex", 584, 13, 191, 70, "#F85705")
             item.Input = field
             local preview = box(row, 792, 17, 62, 62, accent, 16)
@@ -1274,7 +1852,7 @@ function Miso:CreateWindow(options)
             end
             item.Paint = function(color)
                 field.Text = "#" .. string.upper(color:ToHex())
-                preview.BackgroundColor3 = color
+                animate(preview, 0.23, { BackgroundColor3 = color })
             end
             field.FocusLost:Connect(function()
                 if item.Enabled then
@@ -1331,58 +1909,199 @@ function Miso:CreateWindow(options)
         arrive(control, 0.12 + i * 0.055, -16, 0)
     end
 
+    local footer = {}
     for i, entry in ipairs({ { "Favorites", "star" }, { "Recent", "clock" }, { "Settings", "settings" } }) do
         local control = button(panel, entry[1], 175 + (i - 1) * 298, 549, 277, 78, nil, nil, function()
             showPage(entry[1])
         end)
         icon(control, entry[2], 35, 18, 42, 42)
         label(control, entry[1], 92, 0, 184, 78, 27)
+        footer[i] = control
         arrive(control, 0.28 + 0.055 * i, 0, 16)
     end
 
-    local phase = 0
-    watch(runService.RenderStepped, function(deltaTime)
-        if hidden or not cat or not animationsEnabled or not mascotEnabled then
+    watch(runService.RenderStepped, function(dt)
+        stepMotion(dt)
+        if not alive then
             return
         end
-        phase = (phase + math.min(deltaTime, 0.1) * 2.2) % (math.pi * 2)
-        local lift = math.sin(phase)
-        cat.Rotation = lift * 1.7
-        cat.AnchorPoint = vector(0.5, 0.5 + lift * 7 / 430)
-        shadow.Size = offset(382 - 24 * lift, 23 - 3 * lift)
-        starA.Rotation = math.sin(phase * 2) * 13
-        starB.Rotation = -starA.Rotation
+        for i = #notices, 1, -1 do
+            notices[i]:Step(dt)
+        end
+        if
+            cancelIntro
+            or hidden
+            or currentPage ~= "Home"
+            or not homeMotion
+            or not animationsEnabled
+            or not mascotEnabled
+        then
+            return
+        end
+        oceanTime += math.min(dt, 0.1) * speed
+        homeMotion(oceanTime)
     end)
 
-    showPage("Home", hasIntro)
+    local greeted = false
+    local function playIntro()
+        if not alive or closed or not animationsEnabled then
+            return
+        end
+        if cancelIntro then
+            cancelIntro(false)
+        end
+        sequences[panel] = nil
+        openness = 1
+        hidden = false
+        mini.Visible = false
+        panel.Visible = false
+        fitWindow()
+        local scene = box(surface, 0, 0, panelWidth, panelHeight)
+        scene.Name = "TidePool"
+        scene.ClipsDescendants = true
+        scene.AnchorPoint = vector(0.5, 0.5)
+        scene.Position = panel.Position
+        scene.ZIndex = 30
+        local scale = make("UIScale", scene, { Scale = windowScale.Scale })
+        local water, sway = reef(scene, panelWidth, panelHeight, true)
+        local curtain = box(scene, 543, 317, 10, 10, paper, 26)
+        curtain.AnchorPoint = vector(0.5, 0.5)
+        local oceanView, drift = reef(scene, 460, 416, false)
+        oceanView.AnchorPoint = vector(0.5, 0.5)
+        oceanView.Position = offset(804, 310)
+        local viewScale = make("UIScale", oceanView, { Scale = 0.01 })
+        local swim = octopus(scene)
+        local handles = {}
+        for _, side in ipairs({ -1, 1 }) do
+            local shell = rig(scene, 0, 0)
+            art(shell, 0, 0, 22, 58, ocean.yellow, 11)
+            pearl(shell, 0, 0, 19, white)
+            table.insert(handles, shell)
+        end
+        local shelf = rig(scene, 543, 618)
+        for i = -2, 2 do
+            local rock =
+                art(shelf, 79 * i, 22 + i * i * 6, 137, 103, i % 2 == 0 and ocean.rock or ocean.night, 47)
+            art(rock, 58, 15, 54, 12, ocean.slate)
+            art(rock, 95, 27, 14, 9, ocean.slate)
+        end
+        local finished = false
+        local function finish(reveal)
+            if finished then
+                return
+            end
+            finished = true
+            sequences[scene] = nil
+            cancelIntro = nil
+            scene:Destroy()
+            if alive and reveal then
+                divider.Size = offset(2, 0)
+                baseline.Size = offset(0, 2)
+                animate(divider, 0.46, { Size = offset(2, 630) })
+                animate(baseline, 0.55, { Size = offset(892, 2) }, nil, 0.09)
+                title.Position = offset(162, 12)
+                logo.Position = offset(64, 82)
+                arrive(title, 0.03, 0, 20)
+                arrive(logo, 0, -20, 0)
+                for name, pair in pairs(sidebar) do
+                    local i = navIndex[name]
+                    pair[1].Position = offset(64.5, 211 + (i - 1) * 101)
+                    arrive(pair[1], 0.04 * i, -26, 0)
+                end
+                for i, control in ipairs(footer) do
+                    control.Position = offset(313.5 + (i - 1) * 298, 588)
+                    arrive(control, 0.04 * i, 0, 20)
+                end
+                panel.Visible = true
+                fitWindow()
+                showPage("Home", true)
+                if options.Welcome and not greeted then
+                    greeted = true
+                    task.delay(0.65 / speed, function()
+                        if alive and not closed then
+                            window:Notify(options.Welcome)
+                        end
+                    end)
+                end
+                if animationsEnabled then
+                    bloom(panel, 64, 82, 104, accent)
+                end
+            end
+        end
+        cancelIntro = finish
+        local skip = box(scene, 0, 0, 1086, 634, nil, nil, "TextButton")
+        skip.Name = "Skip intro"
+        skip.Text = ""
+        skip.AutoButtonColor = false
+        skip.ZIndex = 20
+        skip.Activated:Connect(function()
+            finish(true)
+        end)
+        sequence(scene, 3.0, function(progress)
+            local t = progress * 3
+            local emerge = out(t / 0.6)
+            local peek = smooth((t - 0.12) / 0.54)
+            local rise = smooth((t - 0.72) / 0.72)
+            local grip = smooth((t - 1.21) / 0.29)
+            local open = smooth((t - 1.5) / 0.64)
+            local spread = smooth((t - 1.86) / 0.57)
+            local release = smooth((t - 2.08) / 0.38)
+            local dock = smooth((t - 2.24) / 0.76)
+            local wave = math.sin(t * 5)
+            scale.Scale = windowScale.Scale * (0.79 + 0.21 * emerge)
+            scene.Position = panel.Position + offset(0, (1 - emerge) * 98)
+            shelf.Position = offset(543, 568 + 115 * rise)
+            shelf.Visible = rise < 1
+            if spread < 1 then
+                sway(t)
+            end
+            water.Visible = spread < 1
+            local half = 80 + 426 * open
+            local reach = grip * (1 - release)
+            local x = 543 + math.sin(t * 4.8) * 28 * (1 - grip) + 261 * dock
+            local y = 646
+                - 201 * peek
+                - 193 * rise
+                + wave * 7 * (1 - grip)
+                - math.sin(dock * math.pi) * 104
+                + 8 * dock
+            local size = 0.67 + 0.29 * peek + 0.17 * rise - 0.13 * dock
+            local lean = math.cos(t * 5) * 9 * (1 - grip) + math.sin(dock * math.pi) * 16
+            swim(t, x, y, size, reach, half / size, lean)
+            curtain.Visible = grip > 0
+            curtain.Size = offset(2 * half * grip + 74 * spread, 14 + 43 * grip + 577 * spread)
+            curtain.Position = offset(543, 325 - 8 * spread)
+            for i, handle in ipairs(handles) do
+                handle.Visible = grip > 0.85 and release < 0.45
+                handle.Position = offset(543 + (i == 1 and -half or half), 325)
+            end
+            oceanView.Visible = dock > 0.15
+            if oceanView.Visible then
+                viewScale.Scale = math.max(0.001, out((dock - 0.15) / 0.85))
+                drift(t)
+            end
+        end, function()
+            finish(true)
+        end)
+    end
+    function window:ReplayIntro()
+        playIntro()
+    end
+    function window:SetMotionSpeed(value)
+        speed = math.clamp(value, 0.5, 2)
+    end
     gui.Enabled = true
-    openWindow()
     if hasIntro then
-        local cover = box(panel, 0, 0, panelWidth, panelHeight, paper, 24)
-        cover.Active = true
-        local splash = icon(cover, "squid", panelWidth / 2, panelHeight / 2, 100, 120, orange)
-        splash.AnchorPoint = vector(0.5, 0.5)
-
-        local logoScale = make("UIScale", splash, { Scale = 0.24 })
-
-        animate(logoScale, 0.36, { Scale = 1 }, Enum.EasingStyle.Back)
-        animate(splash, 0.44, { Position = offset(64, 82) }, Enum.EasingStyle.Quint, 0.32)
-        task.delay(0.36, function()
-            if alive then
-                animate(logoScale, 0.4, { Scale = 0.8 })
-            end
-        end)
-        animate(cover, 0.38, { BackgroundTransparency = 1 }, nil, 0.32)
-        animate(splash, 0.15, { ImageTransparency = 1 }, nil, 0.65)
-        task.delay(0.82, function()
-            if alive then
-                cover:Destroy()
-            end
-        end)
+        playIntro()
+    else
+        showPage("Home", false)
+        openWindow()
+        if options.Welcome then
+            greeted = true
+            window:Notify(options.Welcome)
+        end
     end
     return window
 end
 
 return Miso
-
--- alright all by trieu
