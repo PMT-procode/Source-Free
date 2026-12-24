@@ -293,16 +293,13 @@ local function pointer(input)
         or input.UserInputType == Enum.UserInputType.Touch
 end
 
-local function drag(window, target, update, scroll)
+local function drag(window, target, update, ended)
     target.Active = true
     target.InputBegan:Connect(function(input)
-        if not pointer(input) or window.Grab then
+        if not pointer(input) or window.Grab or window.Folding or next(window.Sliding) then
             return
         end
-        if scroll then
-            scroll.ScrollingEnabled = false
-        end
-        window.Grab = { Input = input, Start = input.Position, Update = update, Scroll = scroll }
+        window.Grab = { Input = input, Start = input.Position, Update = update, Ended = ended }
         update(input.Position, 0, 0, true)
     end)
 end
@@ -313,7 +310,7 @@ local function movable(window, target, state)
         if start then
             x, y = state.X, state.Y
         end
-        state:Move(x + dx, y + dy)
+        state:Move(x + dx, y + dy, true)
     end)
 end
 
@@ -386,6 +383,70 @@ function Window:Destroy()
     self.Gui:Destroy()
 end
 
+local function damp(position, velocity, target, speed, dt)
+    local offset = position - target
+    local travel = (velocity + speed * offset) * dt
+    local decay = math.exp(-speed * dt)
+    local x = target + (offset + travel) * decay
+    local v = (velocity - speed * travel) * decay
+    if math.abs(x - target) < 0.001 and math.abs(v) < 0.02 then
+        return target, 0
+    end
+    return x, v
+end
+
+local function follow(value, target, speed, dt)
+    local x = target + (value - target) * math.exp(-speed * dt)
+    return math.abs(x - target) < 0.0001 and target or x
+end
+
+local function curve(points, t)
+    if t <= 0 then
+        return 0
+    end
+    for i = 3, #points, 2 do
+        if t <= points[i] then
+            return mix(points[i - 1], points[i + 1], (t - points[i - 2]) / (points[i] - points[i - 2]))
+        end
+    end
+    return 1
+end
+
+local opening = {
+    Width = { 0, 0, 0.07, 0.235, 0.14, 0.467, 0.2, 0.647, 0.27, 0.785, 0.34, 0.866, 0.42, 0.935, 0.52, 0.97, 0.64, 1 },
+    Travel = { 0, 0, 0.035, 0.04, 0.07, 0.18, 0.10, 0.385, 0.135, 0.637, 0.17, 0.816, 0.2, 0.91, 0.235, 0.969, 0.285, 1 },
+    White = { 0, 0, 0.065, 0.1, 0.14, 0.35, 0.215, 0.68, 0.3, 0.88, 0.395, 0.97, 0.56, 1 },
+    Sides = { 0, 0, 0.234, 0, 0.28, 0.22, 0.34, 0.57, 0.41, 0.85, 0.5, 1 },
+}
+
+local closing = {
+    Width = {
+        0,
+        0,
+        0.034,
+        0.16,
+        0.07,
+        0.33,
+        0.136,
+        0.565,
+        0.205,
+        0.725,
+        0.274,
+        0.83,
+        0.34,
+        0.897,
+        0.407,
+        0.945,
+        0.47,
+        0.979,
+        0.54,
+        1,
+    },
+    Travel = { 0, 0, 0.034, 0.26, 0.07, 0.51, 0.105, 0.69, 0.14, 0.8, 0.21, 0.91, 0.28, 0.966, 0.38, 1 },
+    White = { 0, 0, 0.04, 0.4, 0.07, 0.61, 0.135, 0.82, 0.235, 0.955, 0.32, 1 },
+    Sides = { 0, 0, 0.035, 0.86, 0.065, 1 },
+}
+
 function Window:Fit()
     local size = self.Screen.AbsoluteSize
     if size.X <= 0 or size.Y <= 0 then
@@ -397,8 +458,13 @@ function Window:Fit()
     self.Desktop.Size = px(self.ViewX, self.ViewY)
     self.X = math.min((self.ViewX - W) / 2, self.ViewX - W - 148)
     self.Y = (self.ViewY - H) / 2
-    self.SmallX, self.SmallY = (self.ViewX - 104) / 2, 34
+    self.SmallX, self.SmallY = (self.ViewX - 104) / 2, 50
     self.DrawX, self.DrawY = self.X, self.Y
+    self.VX, self.VY = 0, 0
+    self.Rotation = 0
+    self.Shrink, self.ScaleSpeed = 1, 0
+    self.Moving = false
+    self.Dragging = false
     for _, bar in ipairs(self.Bars) do
         bar:Move(bar.X, bar.Y)
     end
@@ -408,60 +474,100 @@ function Window:Fit()
 end
 
 function Window:Toggle(show)
+    if self.Dead then
+        return
+    end
     if show == nil then
         show = self.Hidden
     end
-    self.Hidden = not show
-    self.Tile.Visible = true
-    self.Main.Visible = true
-    self.SearchHolder.Visible = true
-    self.RailHolder.Visible = true
+    local hide = not show
+    if self.Hidden == hide then
+        return
+    end
+    self.Hidden = hide
+    self:Release(true)
+    self.FoldStart = { Width = self.Progress, Travel = self.Travel, White = self.White, Sides = self.Sides }
+    self.FoldTime = 0
     self.Folding = true
-    self.Rotation = 0
+    self:Place(0)
+end
+
+function Window:DragStep(dt)
+    local before = self.DrawX
+    self.DrawX, self.VX = damp(self.DrawX, self.VX, self.X, 34, dt)
+    self.DrawY, self.VY = damp(self.DrawY, self.VY, self.Y, 34, dt)
+    local elapsed = self.Time - self.DragTime
+    local speed = (self.DrawX - before) / math.max(dt, 0.0001)
+    local weight = 0.113 + 0.887 * math.exp(-math.max(0, elapsed - 0.625) * 8.7)
+    local tilt = math.clamp(speed * 0.00565, -6.05, 6.05) * weight
+    self.Rotation = follow(self.Rotation, tilt, 29.5, dt)
+    self.Shrink, self.ScaleSpeed = damp(self.Shrink, self.ScaleSpeed, self.Dragging and 0.95 or 1, 23, dt)
+    self.Moving = self.Dragging
+        or self.DrawX ~= self.X
+        or self.DrawY ~= self.Y
+        or self.Rotation ~= 0
+        or self.Shrink ~= 1
 end
 
 function Window:Place(dt)
-    local goal = self.Hidden and 1 or 0
-    local progress = self.Progress
+    if self.Moving then
+        self:DragStep(dt)
+    end
     if self.Folding then
-        progress = goal + (progress - goal) * math.exp(-dt * (self.Hidden and 6.8 or 10.8))
-        if math.abs(goal - progress) < 0.009 then
-            progress = goal
+        self.FoldTime += dt
+        local t = self.FoldTime
+        local profile = self.Hidden and closing or opening
+        local target = self.Hidden and 1 or 0
+        local origin = self.FoldStart
+        self.Progress = mix(origin.Width, target, curve(profile.Width, t))
+        self.Travel = mix(origin.Travel, target, curve(profile.Travel, t))
+        self.White = mix(origin.White, target, curve(profile.White, t))
+        self.Sides = mix(origin.Sides, target, curve(profile.Sides, t))
+        if
+            self.Progress == target
+            and self.Travel == target
+            and self.White == target
+            and self.Sides == target
+        then
             self.Folding = false
         end
-        self.Progress = progress
     end
-    local factor = 1 - math.exp(-dt * 25)
-    local old = self.DrawX
-    self.DrawX = mix(old, self.X, factor)
-    self.DrawY = mix(self.DrawY, self.Y, factor)
-    local tilt = math.clamp((self.DrawX - old) / math.max(dt, 0.001) * 0.003, -5.5, 5.5)
-    self.Rotation = mix(self.Rotation, tilt, 1 - math.exp(-dt * 17))
-    if math.abs(self.Rotation) < 0.03 then
-        self.Rotation = 0
+    local width = mix(W, 104, self.Progress)
+    local height = mix(H, 92, self.Progress)
+    local cx = mix(self.DrawX + W / 2, self.SmallX + 52, self.Travel)
+    local cy = mix(self.DrawY + H / 2, self.SmallY + 46, self.Travel)
+    self.Main.Position = px(cx, cy)
+    self.Main.Rotation = self.Rotation * (1 - self.Progress)
+    self.MainScale.Scale = mix(self.Shrink, 1, self.Progress)
+    if
+        self.LastProgress ~= self.Progress
+        or self.LastSides ~= self.Sides
+        or self.LastWhite ~= self.White
+        or self.Folding
+    then
+        self.LastProgress, self.LastSides, self.LastWhite = self.Progress, self.Sides, self.White
+        self.Shell.Position = px((W - width) / 2 + 5, (H - height) / 2 + 5)
+        self.Shell.Size = px(width, height)
+
+        self.Panel.GroupTransparency = self.White ^ 5
+        self.Main.Visible = self.White < 1
+        self.Tile.Visible = self.White > 0
+        self.Tile.Size = px(width, height)
+        self.Tile.BackgroundTransparency = 1 - self.White
+        self.TileStroke.Transparency = 1 - self.White
+        local side = 1 - self.Sides
+        self.SearchHolder.Visible = side > 0.01
+        self.RailHolder.Visible = side > 0.01
+        self.Markers.Visible = side > 0.65
+        self.SearchHolder.GroupTransparency = self.Sides
+        self.RailHolder.GroupTransparency = self.Sides
+        self.RailHolder.Position = px((W + width) / 2 + 6 - self.Sides * 38, -6)
+        self.SearchHolder.Position = px((W - width) / 2 - 5, (H - height) / 2 - 37 + 10 * self.Sides)
+        self.SearchWrap.Size = px(math.max(25, 364 * side), 25)
     end
-    local x = mix(self.DrawX, self.SmallX, progress)
-    local y = mix(self.DrawY, self.SmallY, progress)
-    local width = mix(W, 104, progress)
-    local height = mix(H, 92, progress)
-    self.Main.Position = px(math.round(x + width / 2), math.round(y + height / 2))
-    self.Main.Rotation = self.Rotation * (1 - progress)
-    self.MainScale.Scale = width / W
-    local veil = saturate(progress * 1.45)
-    self.Panel.GroupTransparency = veil
-    self.Main.Visible = progress < 0.7
-    self.Tile.Visible = progress > 0
-    self.Tile.Position = px(math.round(x), math.round(y))
-    self.Tile.Size = px(math.round(width), math.round(height))
-    self.Tile.BackgroundTransparency = 1 - veil
-    self.TileStroke.Transparency = 1 - veil
-    local fade = saturate(progress * 4.4)
-    for _, part in ipairs({ self.SearchHolder, self.RailHolder }) do
-        part.Visible = fade < 1
-        part.GroupTransparency = fade
+    if self.Tile.Visible then
+        self.Tile.Position = px(cx - width / 2, cy - height / 2)
     end
-    self.RailHolder.Position = px(W + 6 + math.round(50 * fade), -6)
-    self.SearchHolder.Size = px(math.max(1, math.round(374 * (1 - fade))), 34)
 end
 
 function Window:Notify(opts, duration)
@@ -521,15 +627,226 @@ function Window:UpdateNotices(dt)
     end
 end
 
+function Window:LayoutTabs()
+    local rail = self.Rail
+    local offset = rail.Offset
+    local focus = rail.Focus
+    for i, page in ipairs(self.Pages) do
+        local y = 45 + (i - 1) * 50 - offset
+        local edge = math.min(y, 326 - y)
+        local visible = edge > -17
+        if page.TabButton.Visible ~= visible then
+            page.TabButton.Visible = visible
+        end
+        if visible then
+            local t = saturate((edge - 12) / 55)
+            local fade = 1 - t * t * (3 - 2 * t)
+            local shrink = fade * rail.Curve
+            if i == 1 or i == #self.Pages then
+                shrink *= 1 - 0.85 * saturate((edge - 18) / 20)
+            end
+            local scale = 1 - 0.41 * shrink
+            local shift = shrink * (y < 163 and 8 or -8)
+            page.Mid = y + shift
+            page.TabButton.Position = px(10, page.Mid)
+            page.TabScale.Scale = scale
+            local a = 1 - saturate((edge + 3) / 34)
+            if y > 280 then
+                a = math.max(a, 0.38 * (1 - rail.Curve))
+            end
+            page.Caption.TextTransparency = a
+            page.Caption.TextStrokeTransparency = 0.12 + a * 0.88
+            page.Back.BackgroundTransparency = a
+            page.Stroke.Transparency = a
+            if page == focus then
+                page.PressScale.Scale = 0.93
+            end
+        end
+    end
+end
+
+function Window:ShowTab(page)
+    local rail = self.Rail
+    local idx = table.find(self.Pages, page)
+    local middleY = 45 + (idx - 1) * 50
+    local y = middleY - rail.Offset
+    if y >= 25 and y <= 301 then
+        return
+    end
+    rail.Target = math.clamp(middleY - (y < 25 and 67 or 259), 0, rail.Limit)
+    rail.Scrolled = true
+    rail.Speed = 0
+end
+
+function Window:ScrollStep(dt)
+    local rail = self.Rail
+    local old = rail.Offset
+    local oldCurve = rail.Curve
+    if rail.Held then
+        local nextY = follow(old, rail.Target, 47, dt)
+        rail.Speed = follow(rail.Speed, (nextY - old) / math.max(0.0001, dt), 24, dt)
+        rail.Offset = nextY
+    elseif rail.Target then
+        rail.Offset, rail.Speed = damp(old, rail.Speed, rail.Target, 30, dt)
+        if rail.Offset == rail.Target then
+            rail.Target = nil
+        end
+    elseif math.abs(rail.Speed) > 1 then
+        local decay = math.exp(-dt * 10.6)
+        rail.Offset = old + rail.Speed * (1 - decay) / 10.6
+        rail.Speed *= decay
+        if rail.Offset < 0 or rail.Offset > rail.Limit then
+            rail.Target = math.clamp(rail.Offset, 0, rail.Limit)
+            rail.Speed *= 0.25
+        end
+    else
+        rail.Speed = 0
+    end
+    if rail.Scrolled then
+        rail.Curve = follow(rail.Curve, 1, 14, dt)
+    end
+    if rail.Dirty or old ~= rail.Offset or rail.Curve ~= oldCurve then
+        rail.Dirty = false
+        self:LayoutTabs()
+    end
+end
+
+function Window:BindRail()
+    local rail = self.Rail
+    local pad = hit(self.RailHolder, "Scroll", px(0, 0), full)
+    self.RailPad = pad
+    drag(self, pad, function(pos, dx, dy, start)
+        if start then
+            rail.Origin = rail.Offset
+            rail.Target = rail.Offset
+            rail.Speed = 0
+            rail.Held = true
+            rail.Swiped = false
+            local y = (pos.Y - self.RailHolder.AbsolutePosition.Y)
+                * 326
+                / math.max(1, self.RailHolder.AbsoluteSize.Y)
+            local distance = 26
+            for _, page in ipairs(self.Pages) do
+                if page.TabButton.Visible and page.Mid and math.abs(y - page.Mid) < distance then
+                    rail.Focus = page
+                    distance = math.abs(y - page.Mid)
+                end
+            end
+            if rail.Focus then
+                ease(rail.Focus.PressScale, 0.07, { Scale = 0.93 })
+            end
+            return
+        end
+        if math.abs(dy) > 8 or math.abs(dx) > 14 then
+            rail.Swiped = true
+            if rail.Focus then
+                self:Unpress()
+            end
+        end
+        if not rail.Swiped then
+            return
+        end
+        rail.Scrolled = true
+        local target = rail.Origin - dy
+        local edge = math.clamp(target, 0, rail.Limit)
+        local pull = target - edge
+        rail.Target = edge + pull / (3 + math.abs(pull) / 18)
+    end, function(cancelled)
+        local focus = rail.Focus
+        rail.Held = false
+        self:Unpress()
+        local limit = math.clamp(rail.Target, 0, rail.Limit)
+        if cancelled or not rail.Swiped then
+            rail.Target = nil
+            rail.Speed = 0
+            if focus and not cancelled then
+                focus:Select()
+            end
+        elseif rail.Target ~= limit then
+            rail.Target = limit
+            rail.Speed = 0
+        else
+            rail.Speed = math.clamp(rail.Speed * 0.55 + (rail.Target - rail.Offset) * 12, -1050, 1050)
+            rail.Target = nil
+        end
+    end)
+    pad.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseWheel and not rail.Held then
+            rail.Scrolled = true
+            rail.Target = math.clamp((rail.Target or rail.Offset) - input.Position.Z * 54, 0, rail.Limit)
+        end
+    end)
+end
+
+function Window:Unpress()
+    local page = self.Rail.Focus
+    if not page then
+        return
+    end
+    self.Rail.Focus = nil
+    ease(page.PressScale, 0.18, { Scale = page == self.Selected and 1.07 or 1 }, Enum.EasingStyle.Back)
+end
+
+local function sliderKey(input)
+    if input.UserInputType == Enum.UserInputType.Touch then
+        return input
+    end
+    if
+        input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.MouseMovement
+    then
+        return "Mouse"
+    end
+end
+
+function Window:EndSlide(key)
+    local slider = self.Sliding[key]
+    if not slider then
+        return
+    end
+    self.Sliding[key] = nil
+    slider.Pointer = nil
+    for _, other in pairs(self.Sliding) do
+        if other.Page == slider.Page then
+            return
+        end
+    end
+    slider.Page.Frame.ScrollingEnabled = true
+end
+
+function Window:CancelSlides()
+    for key in pairs(self.Sliding) do
+        self:EndSlide(key)
+    end
+end
+
+function Window:Release(cancelled)
+    if cancelled then
+        self:CancelSlides()
+    end
+    local grab = self.Grab
+    if not grab then
+        return
+    end
+    self.Grab = nil
+
+    if grab.Ended then
+        grab.Ended(cancelled)
+    end
+end
+
 function Window:Step(dt)
     self.Time += dt
-    if
-        self.Folding
-        or math.abs(self.DrawX - self.X) > 0.01
-        or math.abs(self.DrawY - self.Y) > 0.01
-        or self.Rotation ~= 0
-    then
+    if self.Folding or self.Moving then
         self:Place(dt)
+    end
+    for _, bar in ipairs(self.Bars) do
+        if bar.Moving then
+            bar:Step(dt)
+        end
+    end
+    for slider in pairs(self.Animating) do
+        slider:Step(dt)
     end
     if not self.Hidden and self.Shimmer then
         local phase = (self.Time % 4) / 1.53
@@ -540,29 +857,29 @@ function Window:Step(dt)
     if #self.Notices > 0 then
         self:UpdateNotices(dt)
     end
-    local y = self.Nav.CanvasPosition.Y
-    if self.NavY ~= y then
-        self.NavY = y
-        for i, page in ipairs(self.Pages) do
-            local mid = 41 + (i - 1) * 51 - y
-            local f = saturate((math.min(mid, 326 - mid) - 4) / 42)
-            if page == self.Selected and mid > 24 and mid < 302 then
-                f = 1
-            end
-            page.TabScale.Scale = 0.52 + 0.48 * f
-            page.TabButton.GroupTransparency = 1 - f * f
-        end
-    end
+
+    self:ScrollStep(dt)
 end
 
 function Window:Bind()
+    self:BindRail()
     local x, y
     drag(self, self.TitleHandle, function(pos, dx, dy, start)
         if start then
-            x, y = self.X, self.Y
+            x, y = self.DrawX, self.DrawY
+            self.DragTime = self.Time
+            self.Dragging = true
+            self.Moving = true
         end
-        self.X = math.clamp(x + dx, 5, self.ViewX - W - 145)
-        self.Y = math.clamp(y + dy, 36, self.ViewY - H - 12)
+        local left = math.min(62, (self.ViewX - W - 148) / 2)
+        self.X = math.clamp(
+            x + dx,
+            left,
+            math.max(left, self.ViewX - W - math.min(242, 148 + math.max(0, self.ViewX - 1000) * 0.32))
+        )
+        self.Y = math.clamp(y + dy, 46, self.ViewY - H - 32)
+    end, function()
+        self.Dragging = false
     end)
     local moved = false
     drag(self, self.Reopen, function(pos, dx, dy, start)
@@ -584,13 +901,12 @@ function Window:Bind()
             self:Toggle(true)
         end
     end)
-    local function finish()
-        if self.Grab and self.Grab.Scroll then
-            self.Grab.Scroll.ScrollingEnabled = true
-        end
-        self.Grab = nil
-    end
     self:Connect(Input.InputChanged, function(input)
+        local item = self.Sliding[sliderKey(input)]
+        if item then
+            item:Slide(input.Position)
+            return
+        end
         local grab = self.Grab
         if not grab then
             return
@@ -611,6 +927,11 @@ function Window:Bind()
         end
     end)
     self:Connect(Input.InputEnded, function(input)
+        local key = sliderKey(input)
+        if key and self.Sliding[key] then
+            self:EndSlide(key)
+            return
+        end
         local grab = self.Grab
         if
             grab
@@ -622,10 +943,12 @@ function Window:Bind()
                 )
             )
         then
-            finish()
+            self:Release(input.UserInputState == Enum.UserInputState.Cancel)
         end
     end)
-    self:Connect(Input.WindowFocusReleased, finish)
+    self:Connect(Input.WindowFocusReleased, function()
+        self:Release(true)
+    end)
     self:Connect(Input.InputBegan, function(input, processed)
         if input.UserInputType ~= Enum.UserInputType.Keyboard or Input:GetFocusedTextBox() then
             return
@@ -650,6 +973,7 @@ function Window:Bind()
         end
     end)
     self:Connect(self.Screen:GetPropertyChangedSignal("AbsoluteSize"), function()
+        self:Release(true)
         self:Fit()
         self:Place(0)
     end)
@@ -671,14 +995,20 @@ function Prism:CreateWindow(opts)
     end
     local self = setmetatable({
         Title = opts.Title or "Sample Library - 10 Tab",
-        MaxScale = math.clamp(opts.Scale or 1.35, 0.25, 3),
+        MaxScale = math.clamp(opts.Scale or (Input.TouchEnabled and 3 or 1.65), 0.25, 4),
         ToggleKey = opts.ToggleKey or Enum.KeyCode.RightControl,
         Shimmer = opts.Shimmer ~= false,
         Time = 0,
         Rotation = 0,
-        Progress = opts.Intro and 1 or 0,
-        Folding = opts.Intro == true,
+        Progress = 0,
+        Travel = 0,
+        White = 0,
+        Sides = 0,
         Hidden = false,
+        Folding = false,
+        Rail = { Offset = 0, Speed = 0, Limit = 0, Dirty = true, Curve = 0 },
+        Animating = {},
+        Sliding = {},
         Notices = {},
         Pages = {},
         Bars = {},
@@ -704,8 +1034,10 @@ function Prism:CreateWindow(opts)
     self.MainScale = scaleAtCenter(self.Main)
     self.Panel = group(self.Main, "Panel", px(-5, -5), px(W + 10, H + 10))
     local shell = panel(self.Panel, "Window", px(5, 5), px(W, H), glass, 0.25, 5)
+    self.Shell = shell
+    shell.ClipsDescendants = true
     shell.Active = true
-    local head = frame(shell, "Header", px(3, 3), px(W - 6, 52), white)
+    local head = frame(shell, "Header", px(3, 3), box(1, -6, 0, 52), white)
     shade(head, sky, blue)
     if opts.Texture ~= false then
         local ok, id = pcall(studs)
@@ -721,18 +1053,36 @@ function Prism:CreateWindow(opts)
     closeButton(head, box(1, -28, 0.5, 0), 46, function()
         self:Toggle(false)
     end)
-    self.Content = frame(shell, "Pages", px(7, 63), px(W - 14, H - 74))
+    self.Content = frame(shell, "Pages", px(7, 63), box(1, -14, 0, H - 74))
     self.SearchHolder = group(self.Main, "SearchHolder", px(-5, -37), px(374, 34))
-    self.Search = inputBox(self.SearchHolder, "Search", "Tìm kiếm...", px(5, 4), px(364, 25), true)
+    self.Search, self.SearchWrap =
+        inputBox(self.SearchHolder, "Search", "Tìm kiếm...", px(5, 4), px(364, 25), true)
     self.Search:GetPropertyChangedSignal("Text"):Connect(function()
         if self.Selected then
             self.Selected:Filter(self.Search.Text)
         end
     end)
     self.RailHolder = group(self.Main, "Rail", px(W + 6, -6), px(140, 326))
-    self.Nav = scrolling(self.RailHolder, "Tabs", px(0, 0), full)
+    self.Nav = frame(self.RailHolder, "Tabs", px(0, 0), full)
+    make(
+        "UIGradient",
+        self.RailHolder,
+        "FadeEnds",
+        {
+            Rotation = 90,
+            Transparency = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 1),
+                NumberSequenceKeypoint.new(0.052, 0.45),
+                NumberSequenceKeypoint.new(0.105, 0),
+                NumberSequenceKeypoint.new(0.86, 0),
+                NumberSequenceKeypoint.new(0.939, 0.47),
+                NumberSequenceKeypoint.new(1, 1),
+            }),
+        }
+    )
+    self.Markers = frame(self.Main, "Markers", px(W + 6, -6), px(140, 326), nil, 5)
     for _, y in ipairs({ 5, 321 }) do
-        local mark = frame(self.RailHolder, "Limit", px(27, y - 2), px(86, 5), white, 0.13, 10)
+        local mark = frame(self.Markers, "Limit", px(27, y - 2), px(86, 5), white, 0.13, 10)
         round(mark, 3)
     end
     self.Tile = frame(self.Desktop, "Restore", px(0, 0), px(104, 92), white, 0, 8)
@@ -749,7 +1099,13 @@ function Prism:CreateWindow(opts)
     end
     self.Reopen = hit(self.Tile, "Open")
     self:Fit()
-    self:Place(0)
+    if opts.Intro then
+        self.Hidden = true
+        self.Progress, self.Travel, self.White, self.Sides = 1, 1, 1, 1
+        self:Toggle(true)
+    else
+        self:Place(0)
+    end
     self:Bind()
     return self
 end
@@ -762,7 +1118,7 @@ end
 
 local function tabStyle(tab, on, instant)
     if tab.PressScale then
-        ease(tab.PressScale, 0.19, { Scale = on and 1.04 or 1 }, Enum.EasingStyle.Back)
+        ease(tab.PressScale, 0.19, { Scale = on and 1.07 or 1 }, Enum.EasingStyle.Back)
     end
     local color = on and sky or rgb(39, 83, 142)
     local bottom = on and blue or deep
@@ -783,31 +1139,21 @@ function Window:CreateTab(name)
     local index = #self.Pages
     local page = newPage(self, name, self.Content, px(0, 0), full, H - 74)
     page.Frame.Visible = false
-    page.TabButton = group(self.Nav, name, px(70, 41 + index * 51), px(128, 50))
-    page.TabScale = scaleAtCenter(page.TabButton)
-    local tab = frame(page.TabButton, "Tab", px(64, 25), px(118, 44), white)
+    page.TabButton = frame(self.Nav, name, px(10, 45 + index * 50), px(120, 46))
+    page.TabButton.AnchorPoint = point(0, 0.5)
+    page.TabScale = make("UIScale", page.TabButton, "CurveScale", { Scale = 1 })
+    local tab = frame(page.TabButton, "Tab", px(60, 23), px(118, 44), white)
+    page.Back = tab
     page.PressScale = scaleAtCenter(tab)
     round(tab, 5)
     page.Stroke = border(tab, deep, 2)
     page.Gradient = shade(tab, sky, blue)
     page.Caption = label(tab, name, px(1, 0), box(1, -2, 1, 0), 23, middle)
     tabStyle(page, false, true)
-    local press = hit(tab, "Choose")
-    press.Activated:Connect(function()
-        page:Select()
-    end)
-    press.MouseButton1Down:Connect(function()
-        ease(page.PressScale, 0.07, { Scale = 0.93 })
-    end)
-    local function release()
-        ease(page.PressScale, 0.16, { Scale = page == self.Selected and 1.04 or 1 }, Enum.EasingStyle.Back)
-        self.NavY = nil
-    end
-    press.MouseButton1Up:Connect(release)
-    press.MouseLeave:Connect(release)
     table.insert(self.Pages, page)
-    self.Nav.CanvasSize = px(0, #self.Pages * 51 + 30)
-    self.NavY = nil
+    self.Rail.Limit = math.max(0, index * 50 - 242)
+    self.Rail.Dirty = true
+    self:LayoutTabs()
     if index == 0 then
         page:Select()
     end
@@ -824,6 +1170,7 @@ function Window:SelectTab(name)
 end
 
 function Page:Select()
+    self.Window:CancelSlides()
     if self.Owner then
         local parent = self.Owner
         parent.Current = self
@@ -844,10 +1191,7 @@ function Page:Select()
     self.Frame.Visible = true
     self:Filter("")
     tabStyle(self, true)
-    window.NavY = nil
-    local index = table.find(window.Pages, self)
-    local target = math.clamp((index - 1) * 51 - 51, 0, math.max(0, #window.Pages * 51 + 30 - 326))
-    ease(window.Nav, 0.29, { CanvasPosition = point(0, target) }, Enum.EasingStyle.Quart)
+    window:ShowTab(self)
 end
 
 function Page:MiniAddTab(name)
@@ -896,7 +1240,7 @@ function Page:Layout()
         item.Frame.Visible = show
         if show then
             item.Top = y
-            item.Frame.Position = px(6, y)
+            item.Frame.Position = item.PressScale and box(0.5, 0, 0, y + item.Height / 2) or px(6, y)
             item.Frame.Size = box(1, -12, 0, item.Height)
             y += item.Height + item.Gap
         end
@@ -1014,7 +1358,7 @@ local function checkbox(parent, pos, size)
     local a = line(check, "Short", box(0.295, 0, 0.57, 0), size * 0.42, size * 0.17, 45)
     local b = line(check, "Long", box(0.615, 0, 0.49, 0), size * 0.73, size * 0.17, -48)
     local function paint(value, instant)
-        local duration = instant and 0 or 0.16
+        local duration = value and 0.125 or 0.18
         local alpha = value and 0 or 1
         local props = {
             BackgroundColor3 = value and blue or well,
@@ -1028,11 +1372,11 @@ local function checkbox(parent, pos, size)
             b.BackgroundTransparency = alpha
         else
             ease(pad, duration, props)
-            ease(a, 0.11, { BackgroundTransparency = alpha })
-            ease(b, 0.11, { BackgroundTransparency = alpha })
+            ease(a, 0.092, { BackgroundTransparency = alpha })
+            ease(b, 0.092, { BackgroundTransparency = alpha })
             ease(
                 scale,
-                value and 0.23 or 0.13,
+                value and 0.165 or 0.105,
                 { Scale = value and 1 or 0.06 },
                 value and Enum.EasingStyle.Back or Enum.EasingStyle.Quad
             )
@@ -1047,7 +1391,33 @@ function Page:Toggle(opts)
     item.Normalize = function(value)
         return value == true
     end
-    hit(item.Frame, "Toggle").Activated:Connect(function()
+    item.PressScale = scaleAtCenter(item.Frame)
+    self:Layout()
+    local target = hit(item.Frame, "Toggle")
+    local down = false
+    local function bounce()
+        down = false
+        ease(item.PressScale, 0.24, { Scale = 1 }, Enum.EasingStyle.Back)
+    end
+    target.InputBegan:Connect(function(input)
+        if pointer(input) then
+            down = true
+            ease(item.PressScale, 0.072, { Scale = 0.96 })
+        end
+    end)
+    target.InputEnded:Connect(function(input)
+        if down and pointer(input) then
+            bounce()
+        end
+    end)
+    target.MouseLeave:Connect(function()
+        if down then
+            bounce()
+        end
+    end)
+    target.Activated:Connect(function()
+        item.PressScale.Scale = math.min(item.PressScale.Scale, 0.976)
+        bounce()
         item:Set(not item.Value)
     end)
     return item:Set(opts.Default, true)
@@ -1070,23 +1440,52 @@ function Page:Slider(opts)
         end
         return math.clamp(math.round((low + math.round((n - low) / step) * step) * 1e6) / 1e6, low, high)
     end
+    local animations = self.Window.Animating
+    local function position(x)
+        fill.Size = px(x, 16)
+        thumb.Position = px(x + 1, 9)
+    end
+    function item:Step(dt)
+        self.Draw = follow(self.Draw, self.Target, 43, dt)
+        position(self.Draw)
+        if self.Draw == self.Target then
+            animations[self] = nil
+        end
+    end
     item.Paint = function(v, instant)
-        local x = math.round(244 * (v - low) / (high - low))
         local value = opts.Format and string.format(opts.Format, v) or tostring(v)
         read.Text = value .. (opts.Suffix or "")
+        item.Target = 244 * (v - low) / (high - low)
         if instant then
-            fill.Size = px(x, 16)
-            thumb.Position = px(x + 1, 9)
-        else
-            ease(fill, 0.065, { Size = px(x, 16) })
-            ease(thumb, 0.065, { Position = px(x + 1, 9) })
+            item.Draw = item.Target
+            position(item.Draw)
+            animations[item] = nil
+        elseif item.Target ~= item.Draw then
+            animations[item] = true
         end
     end
     local grab = hit(track, "Slide", px(-10, -12), px(266, 42))
-    drag(self.Window, grab, function(pos)
+    function item:Slide(pos)
         local percent = saturate((pos.X - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X))
-        item:Set(mix(low, high, percent))
-    end, self.Frame)
+        local value = self.Normalize(mix(low, high, percent))
+        if value ~= self.Value then
+            self:Set(value)
+        end
+    end
+    grab.InputBegan:Connect(function(input)
+        local window = self.Window
+        if not pointer(input) or window.Grab or window.Folding or item.Pointer then
+            return
+        end
+        local key = sliderKey(input)
+        if window.Sliding[key] then
+            return
+        end
+        item.Pointer = key
+        window.Sliding[key] = item
+        self.Frame.ScrollingEnabled = false
+        item:Slide(input.Position)
+    end)
     return item:Set(opts.Default or low, true)
 end
 
@@ -1196,10 +1595,22 @@ end
 Page.TextBox = Page.Input
 Page.SelectBox = Page.Dropdown
 
-function Quick:Move(x, y)
+function Quick:Move(x, y, smooth)
     self.X = math.clamp(x, 0, math.max(0, self.Window.ViewX - self.Width))
     self.Y = math.clamp(y, 0, math.max(0, self.Window.ViewY - self.Height))
-    self.Frame.Position = px(math.round(self.X), math.round(self.Y))
+    self.Moving = smooth
+    if not smooth then
+        self.DrawX, self.DrawY = self.X, self.Y
+        self.VX, self.VY = 0, 0
+        self.Frame.Position = px(self.X, self.Y)
+    end
+end
+
+function Quick:Step(dt)
+    self.DrawX, self.VX = damp(self.DrawX, self.VX, self.X, 46, dt)
+    self.DrawY, self.VY = damp(self.DrawY, self.VY, self.Y, 46, dt)
+    self.Frame.Position = px(self.DrawX, self.DrawY)
+    self.Moving = self.DrawX ~= self.X or self.DrawY ~= self.Y
 end
 
 function Quick:Reflow()
