@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Trieu-UI · Tải mã nguồn UI Roblox miễn phí</title>
-<meta name="description" content="Tải miễn phí Tessen và Ironcraft cho Roblox. Mỗi gói ZIP có thư viện Lua hoặc Luau, ví dụ và bản chạy thử.">
+<meta name="description" content="Tải miễn phí Chronos V2, Tessen và Ironcraft cho Roblox. Mỗi gói ZIP có thư viện Lua hoặc Luau, ví dụ và bản chạy thử.">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f7f7f2;color:#262c24;font:16px/1.5 Arial,sans-serif}
-header,main,footer{width:min(1040px,92%);margin:auto}
+header,main,footer{width:min(1160px,92%);margin:auto}
 header,footer,.brand,.heading,.tools,article a,.meta,button{display:flex;align-items:center;justify-content:space-between;gap:10px}
 header{padding:20px 0;border-bottom:1px solid #dedfd5}
 .brand{font:bold 27px Georgia;letter-spacing:-1px}
@@ -32,9 +32,10 @@ p,footer{color:#596251}
 .tools{padding:4px;background:#e9ebdf;border-radius:30px;gap:2px}
 .tools [aria-pressed=true]{background:#293425;color:white}
 small{opacity:.8}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 article{border:1px solid #dedfd5;border-radius:22px;background:#fff;padding:12px;display:flex;flex-direction:column}
 figure{aspect-ratio:5/3;margin:0;overflow:hidden;border-radius:13px;display:grid;background:#eef0e5}
+video{min-width:0;width:100%;height:100%;object-fit:contain;background:#101925;min-height:0}
 img{width:100%;height:100%;object-fit:cover;min-height:0;transition:transform .55s ease}
 article:hover img{transform:scale(1.025)}
 .meta{margin:18px 10px 6px}
@@ -50,7 +51,9 @@ footer{border-top:1px solid #dedfd5;margin-top:32px;padding:20px 0;font-size:14p
 #empty p{margin:12px 0}
 #empty button{margin:auto;background:#d6ed97}
 [hidden]{display:none}
-@media(max-width:720px){
+@media(max-width:970px){
+main{max-width:610px}
+h2{font-size:28px}
 .grid{grid-template-columns:1fr;gap:16px}
 .heading{margin:24px 0 16px;gap:14px}
 .heading p{font-size:14px}
@@ -76,11 +79,19 @@ footer{flex-wrap:wrap}
 <div><h1>Kho giao diện <em>Roblox</em></h1>
 <p>Mỗi gói ZIP gồm mã nguồn, ví dụ và bản chạy thử.</p></div>
 <div class="tools" role="group" aria-label="Lọc theo giá">
-<button aria-pressed="true">Free <small>2</small></button>
+<button aria-pressed="true">Free <small>3</small></button>
 <button aria-pressed="false">Paid <small>0</small></button>
 </div>
 </div>
 <section class="grid" aria-label="UI miễn phí">
+<article>
+<figure><video controls playsinline preload="none" poster="https://trieu-ui-free.ng-t-studioo-6145.chatgpt.site/Chronos.png" src="https://trieu-ui-free.ng-t-studioo-6145.chatgpt.site/TimeStop.mp4" aria-label="Mô phỏng Chronos V2 · Time Stop, 12 giây"></video></figure>
+<div class="meta"><h2>Chronos V2</h2><span>Luau</span></div>
+<p>Chọn tab trên mặt đồng hồ, vuốt dọc để cuộn. Xem intro Time Stop ngay trong video.</p>
+<a href="https://trieu-ui-free.ng-t-studioo-6145.chatgpt.site/Chronos-TimeStop.zip" download="Chronos-TimeStop.zip" aria-label="Tải mã nguồn Chronos V2 miễn phí">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+Tải miễn phí <small>ZIP · 32 KB</small></a>
+</article>
 <article>
 <figure><img src="./Tessen.webp" alt="Giao diện Tessen"></figure>
 <div class="meta"><h2>Tessen</h2><span>Luau</span></div>
@@ -100,7 +111,7 @@ Tải miễn phí <small>ZIP · 32 KB</small></a>
 </section>
 <section id="empty" hidden>
 <h2>Chưa có UI trả phí</h2>
-<p>Cả hai giao diện hiện có đều miễn phí.</p>
+<p>Tất cả giao diện hiện có đều miễn phí.</p>
 <button>Quay lại mục Free</button>
 </section>
 </main>
@@ -108,6 +119,7 @@ Tải miễn phí <small>ZIP · 32 KB</small></a>
 <script>
 const filters = document.querySelectorAll('.tools button')
 function showPaid(paid) {
+  if(paid) document.querySelector("video").pause()
   document.querySelector('.grid').hidden = paid
   document.querySelector('#empty').hidden = !paid
   filters.forEach((button,index) => button.setAttribute('aria-pressed',String(paid === (index === 1))))
@@ -118,6 +130,9 @@ document.querySelector('#empty button').onclick = () => {
   filters[0].focus()
 }
 const audio = document.querySelector('audio')
+const video = document.querySelector('video')
+video.onplay = () => audio.pause()
+audio.addEventListener('play', () => video.pause())
 const sound = document.querySelector('#sound')
 sound.onclick = async () => {
   if (!audio.paused) return audio.pause()
