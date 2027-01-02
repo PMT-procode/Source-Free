@@ -3,68 +3,110 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f6f9ff">
+<meta name="theme-color" content="#fff8ee">
 <title>Trieu-UI · Thư viện giao diện Roblox miễn phí</title>
 <meta name="description" content="Xem trước Switchyard, Ribbon, Chronos, Tessen và Ironcraft. Tải miễn phí mã nguồn Lua và Luau kèm thư viện và ví dụ.">
-<meta property="og:image" content="https://pmt-procode.github.io/Source-Free/Html/sky.webp">
-<link rel="preload" href="./sky.webp" as="image">
+<meta property="og:image" content="https://pmt-procode.github.io/Source-Free/Html/dusk.webp">
+<link rel="preload" href="./dusk.webp" as="image">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap">
 <style>
 *{box-sizing:border-box}
-:root{--blue:#175bed;--ink:#101e3c;--muted:#50617d;--line:#dce5f3;--paper:#f6f9ff;font:16px/1.55 'Be Vietnam Pro',Arial,sans-serif;color:var(--ink);background:var(--paper);scroll-behavior:smooth;scroll-padding-top:22px}
+:root{--ink:#3c294b;--rose:#ee6996;--pink:#ff95b3;--muted:#735f78;--paper:#fff8ee;--cream:#fffcef;--shadow:#543350;--blue:var(--ink);--line:#d8b7bc;font:16px/1.55 'Be Vietnam Pro',sans-serif;color:var(--ink);scroll-behavior:smooth;scroll-padding-top:20px;background-color:var(--paper)}
+body{background:radial-gradient(#f2dace 1px,transparent 1.3px) 0 0 /18px 18px}
 body,h1,h2,h3,p,figure{margin:0}
-a,button{color:inherit;cursor:pointer;font:inherit;font-weight:600;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:transform .22s,background .22s,color .22s,box-shadow .22s}
-button{border:0;background:none;padding:0}
-a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #3595ff;outline-offset:3px}
-svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
-.wrap{width:min(1200px,92%);margin:auto}
-.flex,nav,.logo,.btn,header,.row,.actions,.tag,.tools,footer{display:flex;align-items:center}
+a,button{cursor:pointer;font:inherit;font-weight:700;text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent;transition:transform .17s,background .18s,box-shadow .18s}
+button{padding:0;border:none;background:none}
+:focus-visible{outline:3px solid #935ef6;outline-offset:4px}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.wrap{width:min(1160px,91%);margin:auto}
+.flex,nav,.logo,.btn,header,.row,.actions,.tag,.tools,footer,.deck,.transport,.progress,.vol,.kicker{display:flex;align-items:center}
 header,.row,footer{justify-content:space-between}
-header{height:88px;gap:20px}
-.logo{font-size:25px;letter-spacing:-1.3px;font-weight:900;gap:10px}
-.logo b{color:var(--blue)}
-.logo svg{width:37px;height:39px;stroke:none;transition:transform .4s}
-.logo:hover svg{transform:rotate(-10deg) translateY(-3px)}
-nav{gap:34px;font-size:14px;color:#445574}
-nav a{position:relative}
-nav a:after{content:"";position:absolute;bottom:-8px;left:50%;right:50%;height:3px;background:var(--blue);border-radius:4px;transition:.22s}
-nav a:hover:after{left:0;right:0}
-nav a:hover{color:var(--blue)}
+header{height:76px;gap:14px;position:relative}
+header:before{content:'';position:absolute;width:100vw;background:var(--paper);left:50%;transform:translateX(-50%);height:100%;z-index:-1}
+body{isolation:isolate;overflow-x:clip}
+.logo{font-weight:900;gap:11px;font-size:25px;letter-spacing:-1.5px}
+.logo svg{width:41px;height:38px;stroke:none;animation:bop 3s steps(4) infinite}
+nav{gap:34px;font-size:14px}
+nav a:hover,footer a:hover{color:#c33a73;transform:translateY(-2px)}
 .actions{gap:13px}
-.btn{justify-content:center;gap:10px;padding:0 20px;height:47px;border-radius:14px;font-size:14px;font-weight:700;white-space:nowrap}
-.primary{background:var(--blue);color:white;box-shadow:0 4px 0 #1043bb,0 9px 20px #0851dc30}
-.discord{background:#5662ea;color:white;box-shadow:0 3px 0 #3f47ba}
-.discord svg{width:22px;height:22px;stroke:none;fill:currentColor}
-.btn:hover{transform:translateY(-3px);filter:brightness(1.05)}
-.btn:active,button:active{transform:translateY(2px)}
-#sound,.circle{border-radius:50%;display:grid;place-items:center;width:44px;height:44px;background:white;border:1px solid var(--line);color:var(--ink)}
-#sound span{display:flex;align-items:center;gap:2px;height:22px}
-#sound i{width:3px;height:8px;background:currentColor;border-radius:4px}
-#sound i:nth-child(2){height:16px;animation-delay:-.27s}
-#sound i:nth-child(3){height:22px;animation-delay:-.13s}
-#sound i:nth-child(4){height:13px;animation-delay:-.32s}
-#sound[aria-pressed=true],#sound:hover,.circle:hover{background:#e0ecff;color:var(--blue)}
-#sound[aria-pressed=true] i{animation-name:wave;animation-duration:.48s;animation-direction:alternate;animation-iteration-count:infinite}
+.btn,.square,.circle,.tools,.deck,#queue,article,.guide,.community,dialog{border:3px solid var(--ink);border-radius:10px;background:var(--cream);box-shadow:0 4px var(--shadow),inset 0 3px #fff9}
+.btn,.square,.circle{display:inline-flex;justify-content:center;align-items:center;height:46px;font-size:14px;font-weight:800;gap:10px;padding:0 20px;white-space:nowrap}
+.square,.circle{width:42px;height:42px;padding:0;border-width:2px;box-shadow:0 3px var(--shadow);border-radius:9px}
+#sound span,.meter{display:flex;gap:2px;align-items:center;height:20px}
+#sound i,.meter b{width:3px;height:7px;background:currentColor}
+#sound i:nth-child(2),.meter b:nth-child(2){height:14px;animation-delay:-.29s}
+#sound i:nth-child(3),.meter b:nth-child(3){height:19px;animation-delay:-.13s}
+#sound i:nth-child(4),.meter b:nth-child(4){height:12px;animation-delay:-.39s}
+#sound[aria-pressed=true] i,.on .meter b{animation-name:wave;animation-duration:.5s;animation-direction:alternate;animation-iteration-count:infinite;animation-timing-function:steps(4)}
 @keyframes wave{to{height:4px}}
-.hero{isolation:isolate;position:relative;border-radius:30px;overflow:hidden;background:#bce9ff;min-height:clamp(382px,32vw,420px);display:flex;align-items:center;padding:42px 5%;box-shadow:inset 0 0 0 1px #337abe13}
-.sky,.hero:before,.fx{position:absolute;inset:0;pointer-events:none;z-index:-2}
-.sky{background:url(./sky.webp) 74% 50% /cover;inset:-9px;transform:translate(var(--x,0),var(--y,0));transition:transform 1s ease-out}
-.hero:before{content:"";z-index:-1;background:linear-gradient(90deg,#d6f2ffdf,#d5f2ff9c 31%,transparent 57%)}
-.fx{overflow:hidden;z-index:-1}
-.fx i,.pixel{display:inline-block;color:#1d66ec;background:currentColor;clip-path:polygon(40% 0,60% 0,60% 23%,76% 23%,76% 40%,100% 40%,100% 60%,76% 60%,76% 77%,60% 77%,60% 100%,40% 100%,40% 77%,24% 77%,24% 60%,0 60%,0 40%,24% 40%,24% 23%,40% 23%);width:18px;aspect-ratio:1}
-.fx i{position:absolute;color:white;animation:shine 3.6s ease-in-out infinite}
-@keyframes shine{0%,100%{opacity:.14;transform:translateY(5px) scale(.45)}50%{opacity:1;transform:translateY(-8px) scale(1.1)}}
-@keyframes rise{from{opacity:0;transform:translateY(17px)}to{opacity:1;transform:none}}
-.intro>*{animation:rise .64s cubic-bezier(.17,.68,.27,1) backwards}
-.tag{gap:9px;font-size:12px;letter-spacing:1.5px;font-weight:800;text-transform:uppercase;color:#164fbd}
-h1{font-size:clamp(46px,4.6vw,68px);font-weight:900;line-height:1.12;letter-spacing:-.058em;margin:15px 0 16px}
-h1 span{color:var(--blue)}
-.intro h1{animation-delay:.07s}
-.intro p{max-width:415px;font-weight:500;color:#334c70;font-size:16px;animation-delay:.14s}
-.intro .actions{margin-top:26px;animation-delay:.21s}
-.intro .btn{height:50px}
-.secondary{background:#ffffffde;box-shadow:0 3px 0 #9cc2df}
+.muted,.off .waves,#sfx[aria-pressed=false] .waves,.pause,.on .start{display:none}
+.off .muted,#sfx[aria-pressed=false] .muted,.on .pause{display:block}
+.discord{background:#c5b5ff;border-width:2px;height:42px;box-shadow:0 3px var(--shadow),inset 0 3px #ffffff77}
+.discord svg{stroke:none;fill:currentColor}
+.primary{background:var(--pink)}
+.btn:hover,.square:hover,.circle:hover{transform:translateY(-3px);background:#ffcf85}
+.btn:active,.square:active,.circle:active{transform:translateY(3px);box-shadow:0 1px var(--shadow)}
+.hero{isolation:isolate;position:relative;overflow:hidden;border-block:3px solid var(--ink);background:#ffd3ba}
+.sky,.fx,.hero:before{position:absolute;inset:0;pointer-events:none;z-index:-2}
+.sky{background:url(./dusk.webp) 70% 50%/cover;inset:-8px;transform:translate(var(--x,0),var(--y,0));transition:transform .8s ease-out}
+.hero:before{content:'';background:linear-gradient(90deg,#ffdfbdab,#ffdbbf77 34%,transparent 55%);z-index:-1}
+.fx{z-index:0}
+.hero .wrap{min-height:clamp(420px,33.4vw,550px);display:flex;align-items:center;position:relative;padding:42px 0 94px}
+.intro{width:49%}
+.intro>*{animation:rise .64s backwards}
+.tag,.kicker{gap:10px;font-size:12px;letter-spacing:1.4px;font-weight:800}
+.heart{display:inline-block;width:19px;height:17px;background:#ed4677;clip-path:polygon(0 15%,15% 15%,15% 0,40% 0,40% 15%,60% 15%,60% 0,85% 0,85% 15%,100% 15%,100% 55%,85% 55%,85% 70%,70% 70%,70% 85%,58% 85%,58% 100%,42% 100%,42% 85%,30% 85%,30% 70%,15% 70%,15% 55%,0 55%);animation:pulse 1.6s steps(3) infinite}
+h1{margin:20px 0 22px;line-height:1;font-size:60px;width:min(94%,480px);animation-delay:.08s!important}
+#word svg{display:block;stroke:none;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 5px #fff4c9)}
+.intro p{font-size:clamp(15px,1.2vw,18px);line-height:1.65;color:#482c4d;font-weight:600;text-shadow:0 1px #ffdfc1;animation-delay:.15s}
+.intro .actions{margin-top:23px;animation-delay:.24s}
+.fx i{width:8px;height:8px;background:#ff86ae;position:absolute;opacity:0;animation:fall 10s linear infinite;box-shadow:4px -4px #ffd0d8}
+.fx i:nth-child(3n){background:#fffce0;box-shadow:0 -5px #fffce0,0 5px #fffce0,5px 0 #fffce0,-5px 0 #fffce0;animation:twinkle 3s steps(5) infinite}
+@keyframes fall{0%{opacity:0;transform:translate(70px,-80px)}15%,85%{opacity:.9}50%{transform:translate(-65px,160px) rotate(160deg)}100%{transform:translate(-160px,510px) rotate(305deg)}}
+@keyframes twinkle{50%{opacity:.95;transform:scale(.85)}0%,100%{transform:scale(.2)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pulse{30%{transform:scale(1.18)}60%{transform:scale(.96)}}
+@keyframes bop{0%,80%,100%{transform:none}90%{transform:translateY(-5px) rotate(-6deg)}}
+#radio{position:relative;margin-top:-53px;z-index:2}
+.deck{gap:24px;padding:12px 26px 12px 18px;border-radius:15px;box-shadow:0 5px var(--ink),inset 0 -6px #f1dac3,inset 0 4px white}
+.turn{width:100px;height:86px;position:relative;flex-shrink:0;display:grid;place-items:center}
+.disc{display:grid;place-items:center;position:relative;width:82px;aspect-ratio:1;border:3px solid #2a1b36;border-radius:50%;background:repeating-radial-gradient(circle,#33244288 0 1px,transparent 1px 4px),conic-gradient(#231934,#655375 13%,#2e2040 20%,#271934 44%,#70557f 62%,#342643 70%,#231934);box-shadow:0 3px #b59b9e;animation:spin 5.8s linear infinite paused}
+.on .disc{animation-play-state:running}
+.disc i{display:grid;place-items:center;width:44%;aspect-ratio:1;background:var(--label,#ff8fa8);border-radius:50%;border:2px solid #fff1cd;box-shadow:0 0 0 2px #39283d}
+.disc i:after{content:'';width:6px;height:6px;border-radius:50%;background:var(--ink)}
+.disc i:before{content:'';position:absolute;transform:translateY(-10px);width:9px;height:3px;background:#fff4cd}
+.arm{position:absolute;right:0;top:10px;height:49px;width:8px;border:2px solid var(--ink);background:#d2becf;border-radius:4px;transform-origin:50% 0;transform:rotate(8deg);transition:.55s}
+.arm:before,.arm:after{content:'';position:absolute;background:#ffcc74;border:2px solid;width:12px;height:12px;left:-6px;top:-4px;border-radius:50%}
+.arm:after{top:38px;left:-8px;width:10px;border-radius:2px;transform:rotate(27deg)}
+.on .arm{transform:rotate(37deg)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.now{width:205px;min-width:0}
+.kicker{color:#b63064;font-size:11px;gap:6px}
+.meter{transform:scale(.8);margin-left:-2px}
+#song,#credit{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+#song{font-size:19px;font-weight:800;letter-spacing:-.6px;line-height:1.65}
+#credit,time{font-size:12px;color:#715a72;font-weight:600}
+.transport{gap:8px}
+.transport button,.vol button{width:31px;height:38px;display:grid;place-items:center;flex-shrink:0}
+.transport button:hover,.vol button:hover{transform:scale(1.14)}
+#playSong{width:48px;height:48px;border:3px solid;border-radius:50%;box-shadow:0 3px var(--ink);background:var(--pink)}
+.progress,.vol{gap:12px;flex:1;min-width:0}
+.vol{max-width:129px;gap:6px}
+time{font-variant-numeric:tabular-nums}
+input[type=range]{margin:0;appearance:none;min-width:0;width:100%;cursor:pointer;height:30px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,#ff86a9 var(--at,0%),#f6ddda 0);height:10px;border:2px solid var(--ink);border-radius:3px}
+input[type=range]::-webkit-slider-thumb{appearance:none;background:#ffca70;border:2px solid var(--ink);width:14px;height:16px;margin-top:-5px;border-radius:3px}
+input[type=range]::-moz-range-track{height:7px;border:2px solid var(--ink);background:#f6ddda}
+input[type=range]::-moz-range-thumb{background:#ffca70;border:2px solid var(--ink)}
+#songs{flex-shrink:0;background:#e3d8ff}
+#queue{padding:20px;margin-top:14px;animation:rise .25s}
+#queue p{font-size:13px;color:var(--muted);margin:14px 0}
+#add{font-size:13px;height:36px;padding:0 12px}
+#tracks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 15px;max-height:285px;overflow:auto}
+#tracks button{padding:12px;text-align:left;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+#tracks button:hover,#tracks button.active{background:#ffdfdf}
+#tracks span{color:#b63064;font:700 14px monospace;margin-right:12px}
 #library{margin-top:50px}
 h2{font-size:clamp(26px,2.2vw,34px);letter-spacing:-.05em;font-weight:800;line-height:1.28}
 h2.flex{gap:12px}
@@ -117,22 +159,68 @@ body:has(dialog[open]){overflow:hidden}
 #close{position:absolute;top:12px;right:12px;z-index:2;width:38px;height:38px}
 .info{padding:23px}
 .desc{margin:12px 0 20px;font-size:15px}
-@media(max-width:980px){
-.grid{grid-template-columns:repeat(2,minmax(0,1fr))}nav{gap:18px}.hero:before{background:linear-gradient(90deg,#d5f2ff 5%,#d5f2ffdf 32%,transparent 68%)}.intro p{max-width:355px}.hero{padding:34px 4%}.sky{background-position:68% center}h1{font-size:45px}.guide{padding:26px}header{gap:10px}.btn{padding:0 15px}}
-@media(max-width:800px){nav{display:none}.grid{gap:16px}.intro .btn{font-size:13px;padding:0 12px}.intro p{max-width:320px}.guide{grid-template-columns:1fr;gap:10px}.community{flex-wrap:wrap}.hero:before{background:linear-gradient(90deg,#d5f2ff 12%,#d5f2ffea 38%,transparent 73%)}}
-@media(max-width:670px){
-.wrap{width:92%}header{height:70px}.logo{font-size:21px;gap:6px}.logo svg{width:31px;height:33px}header .actions{gap:8px}header .discord{font-size:13px;padding:0 12px;gap:7px;height:38px}#sound{width:38px;height:38px}
-.hero{display:block;padding:26px 22px clamp(205px,53vw,290px);border-radius:22px;background:#c2eaff}
-.sky{inset:auto -5px -6px;height:clamp(245px,65vw,355px);background-position:91% bottom}
-.hero:before{background:linear-gradient(#c2eaff 0%,#c2eaff 50%,transparent 68%)}
-.tag{font-size:10px;letter-spacing:1px}
-h1{font-size:clamp(32px,9.4vw,49px);margin:11px 0;letter-spacing:-.055em}
-.intro p{font-size:14px;max-width:390px}.intro .actions{margin-top:16px;gap:9px}.intro .btn{height:43px;border-radius:11px;padding:0 13px}
-#library{margin-top:34px}.row.library{align-items:flex-start;flex-direction:column;gap:16px}.grid{grid-template-columns:1fr;margin-top:17px;gap:22px}.tools{width:100%}.tools button{flex:1;padding:0 6px;white-space:nowrap}
-.guide{margin:38px 0 22px;padding:22px}.community{padding:25px}.community p{font-size:14px}footer{font-size:12px}
+#library{margin-top:49px}
+h2{font-size:31px;letter-spacing:-1.4px}
+.count,.lang,.lang.luau{background:#ffd9e3;color:var(--ink);border:2px solid;border-radius:6px}
+.lang.luau{background:#dbd2ff}
+.tools{box-shadow:0 3px var(--ink);background:var(--cream);border:2px solid}
+.tools button{border-radius:5px}
+.tools button[aria-pressed=true]{background:#ffa5bb;box-shadow:none}
+article{padding:11px;box-shadow:0 5px var(--ink);border:3px solid;border-radius:14px;background:#fffdf4}
+article:hover,article:target{border-color:var(--ink);box-shadow:0 9px var(--ink)}
+.shot{border:2px solid;border-radius:6px}
+.play{border-radius:6px;background:var(--ink);color:white}
+.shot:hover .play{background:#cc3866}
+.content{padding:15px 6px 8px}
+.get{background:#ffacc0;color:var(--ink);border-radius:8px;height:43px;padding:0 13px}
+.get:hover{color:var(--ink)}
+.offline{display:block;margin:16px auto 0;text-align:center;font-size:14px;text-decoration:underline}
+.guide,.community,dialog{background:var(--cream);border:3px solid var(--ink);border-radius:14px;box-shadow:0 5px var(--ink)}
+.community{background:#d3c3ff;color:var(--ink)}
+.community p,.community .btn{color:var(--ink)}
+.community .btn{box-shadow:0 3px var(--ink)}
+footer{color:var(--ink)}
+.guide .pixel{display:none}
+.guide .tag{color:#b63064}
+dialog{padding:0}
+#close{background:#fff4ea}
+#library .row.library{position:relative}
+.crew{display:flex;margin-left:10px;gap:0;align-items:flex-end}
+.buddy{width:58px;height:60px;position:relative;display:block;flex-shrink:0}
+.buddy canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+.buddy:hover{transform:translateY(-4px)}
+.buddy:after{content:attr(data-say);position:absolute;left:50%;bottom:103%;transform:translate(-50%,6px);font-size:12px;background:white;border:2px solid var(--ink);padding:5px 9px;white-space:nowrap;border-radius:6px;opacity:0;pointer-events:none;transition:.2s;z-index:4;letter-spacing:0}
+.buddy.talk:after{transform:translate(-50%,0);opacity:1}
+article .buddy{width:48px;height:48px;margin:-7px 2px -5px auto}
+article .buddy:after{left:auto;right:-28px;transform:none}
+article .buddy.talk:after{transform:translateY(-4px)}
+article .lang{margin-left:6px}
+#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;font-size:14px;padding:12px 19px;z-index:10;max-width:90%;border-radius:9px}
+#toast:empty{display:none}
+@media(max-width:1040px){nav{gap:19px}.deck{gap:15px;padding-inline:14px}.vol{max-width:88px}.now{width:170px}#song{font-size:16px}.intro{width:53%}.hero .wrap{min-height:382px}.sky{background-position:68% center}.intro p{font-size:14px}.btn{padding:0 14px}.crew{margin-left:3px}.buddy{width:49px;height:52px}.tools button{padding:0 10px}}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.deck{gap:12px;display:grid;grid-template-columns:auto minmax(0,1fr) auto 105px 42px;grid-template-rows:auto auto}.progress{grid-row:2;grid-column:2/-1}.turn{grid-row:1/3}.now{width:100%}.hero .wrap{min-height:355px;padding:35px 0 87px}nav{display:none}.sky{background-position:64% center}.hero:before{background:linear-gradient(90deg,#ffdebd,#ffddbebf 37%,transparent 62%)}.intro{width:54%}.intro .actions{gap:8px}.intro .btn{font-size:13px;padding:0 11px}.guide{grid-template-columns:1fr;gap:16px}.community{flex-wrap:wrap}.crew .buddy:nth-child(3){display:none}}
+@media(max-width:710px){
+header{height:65px}.logo{gap:6px;font-size:21px}.logo svg{width:32px}.actions{gap:9px}header .discord{height:35px;font-size:12px;padding:0 10px;gap:6px}header .discord svg{width:17px}header .square{width:34px;height:35px}
+.hero .wrap{display:block;padding:29px 0 clamp(235px,58vw,335px);min-height:0}
+.sky{inset:auto -7px -3px;height:clamp(245px,63vw,369px);background-position:96% bottom}
+.hero:before{background:linear-gradient(#ffdbbf 0%,#ffd2b9 44%,transparent 63%)}
+.intro{width:100%}.tag{font-size:10px}h1{width:min(88%,375px);margin:17px 0 18px}.intro p{font-size:14px}.intro .actions{margin-top:16px}.intro .btn{height:42px;border-width:2px;padding-inline:14px}
+#radio{margin-top:-38px}
+.deck{padding:12px 12px 14px;grid-template-columns:75px minmax(0,1fr) auto;gap:5px 13px}
+.turn{grid-row:1;width:76px;height:74px}.disc{width:65px}.arm{height:40px;right:-2px}.arm:after{top:29px}
+.now{grid-column:2}.kicker{font-size:10px}.transport{grid-row:3;grid-column:1/3;gap:11px}
+#songs{grid-column:3;grid-row:1;justify-self:end;width:38px;height:37px}
+.progress{grid-column:1/-1}.vol{grid-row:3;grid-column:2/4;width:39%;max-width:155px;justify-self:end}.vol button{width:24px}
+#playSong{height:41px;width:41px;border-width:2px}#tracks{grid-template-columns:1fr}
+#queue{padding:14px}.row.library{align-items:stretch;flex-direction:column;gap:10px}
+#library{margin-top:26px}.tools button{flex:1;white-space:nowrap;padding:0 6px}.crew{margin-left:auto}.crew .buddy:nth-child(3){display:block}
+h2{font-size:25px}h2.flex{gap:8px}.buddy{width:44px;height:51px}.count{min-width:26px;font-size:14px;padding:2px}
+.grid{grid-template-columns:1fr;margin-top:20px}.guide,.community{padding:21px}.guide{margin:36px 0 26px}.community p{font-size:14px}
+footer{font-size:12px;padding:27px 0}
 }
-@media(max-width:370px){.intro .btn{font-size:12px;padding:0 8px}.hero{padding-inline:16px}.logo{font-size:19px}.intro .actions{gap:6px}}
+@media(max-width:380px){.crew .buddy:nth-child(3){display:none}.logo{font-size:18px}.logo svg{width:26px}header .actions{gap:6px}.intro .btn{padding-inline:9px;font-size:12px}.intro p{font-size:12px}.deck{gap:4px 10px}.vol{width:45%}.kicker{font-size:9px}.transport{gap:6px}#song{font-size:15px}#credit{font-size:11px}.btn.discord{font-size:11px}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
+@media(max-width:710px){.crew .buddy:after{left:auto;right:0;transform:translateY(6px)}.crew .buddy.talk:after{transform:translateY(0)}}
 </style></head>
 <body id="top">
 <svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
@@ -141,12 +229,12 @@ h1{font-size:clamp(32px,9.4vw,49px);margin:11px 0;letter-spacing:-.055em}
 <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="m6 3 14 9-14 9Z"/></symbol>
 <symbol id="zoom" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
 </defs></svg>
-<div class="wrap">
-<header>
-<a href="#top" class="logo" aria-label="Trieu-UI"><svg viewBox="0 0 38 40" aria-hidden="true"><path fill="#113faa" d="M2 11l17-9 17 9v18l-17 9-17-9z"/><path fill="#1f68ff" d="M2 11l17 9v18L2 29z"/><path fill="#51baff" d="M2 11l17-9 17 9-17 9z"/><path fill="white" d="m8 11 11-5.7L30 11l-4.5 2.4-4-2.1v14.2L19 27l-2.5-1.5V11.3l-4 2.1z"/></svg><span>Trieu<b>-UI</b></span></a>
-<nav><a href="#library">Giao diện</a><a href="#guide">Hướng dẫn</a><a href="#community">Cộng đồng</a></nav>
+<header class="wrap">
+<a href="#top" class="logo" aria-label="Trieu-UI"><svg viewBox="0 0 22 20" shape-rendering="crispEdges"><path fill="#482c50" d="M3 0h5v2h1v4h4V2h1V0h5v2h1v6h1v2h1v6h-2v2h-3v2H5v-2H2v-2H0v-6h1V8h1V2h1Z"/><path fill="#fff6df" d="M4 2h3v6h8V2h3v7h1v2h1v4h-2v2h-3v1H7v-1H4v-2H2v-4h1V9h1Z"/><path fill="#ff92ad" d="M5 3h1v5H5zm11 0h1v5h-1zM3 13h4v2H3zm12 0h4v2h-4z"/><path fill="#482c50" d="M6 10h2v3H6zm8 0h2v3h-2zm-4 3h2v2h-2z"/></svg>Trieu-UI</a>
+<nav><a href="#library">Giao diện</a><a href="#radio">Góc nhạc</a><a href="#guide">Hướng dẫn</a></nav>
 <div class="actions">
-<button id="sound" title="Nghe lời chào" aria-label="Nghe lời chào" aria-pressed="false"><span aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
+<button id="sound" class="square" title="Nghe lời chào" aria-label="Nghe lời chào" aria-pressed="false"><span aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
+<button id="sfx" class="square" aria-label="Âm thanh tương tác" title="Âm thanh tương tác" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-5v16l-5-5H4Z"/><path class="waves" d="M17 9q3 3 0 6m3-9q5 6 0 12"/><path class="muted" d="m17 10 5 5m0-5-5 5"/></svg></button>
 <a class="btn discord" href="https://discord.gg/EKJFfvuvg" target="_blank" rel="noopener noreferrer"><svg><use href="#dc"/></svg>Discord</a>
 </div>
 <audio preload="none" src="../Trieu-UI.mp3"></audio>
@@ -154,16 +242,36 @@ h1{font-size:clamp(32px,9.4vw,49px);margin:11px 0;letter-spacing:-.055em}
 <main>
 <section class="hero">
 <div class="sky"></div><div class="fx" aria-hidden="true"></div>
-<div class="intro">
-<div class="tag"><i class="pixel"></i>Thư viện Lua &amp; Luau</div>
-<h1>Giao diện Roblox<br><span>miễn phí</span></h1>
-<p>Xem thử từng giao diện và tải trọn bộ mã nguồn, thư viện cùng ví dụ để dùng cho dự án của bạn.</p>
+<div class="wrap"><div class="intro">
+<div class="tag"><i class="heart"></i> THƯ VIỆN UI ROBLOX</div>
+<h1 aria-label="Trieu-UI"><span id="word">Trieu-UI</span></h1>
+<p>Khám phá những giao diện nhỏ xinh cho Roblox.<br>Tải miễn phí mã nguồn Lua và Luau.</p>
 <div class="actions"><a class="btn primary" href="#library">Khám phá UI <svg viewBox="0 0 24 24"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></a><button class="btn secondary" id="demo"><svg><use href="#play"/></svg>Xem demo</button></div>
+</div></div>
+</section>
+<div class="wrap">
+<section id="radio" aria-label="Máy nghe nhạc">
+<div class="deck">
+<button class="turn" aria-label="Phát hoặc dừng nhạc"><span class="disc"><i></i></span><span class="arm"></span></button>
+<div class="now"><div class="kicker"><i class="meter"><b></b><b></b><b></b><b></b><b></b></i> TRIEU RADIO</div><button id="song" aria-expanded="false" aria-controls="queue">Mưa trên phố</button><div id="credit">Piano · Nhạc gốc</div></div>
+<div class="transport">
+<button id="prev" aria-label="Bài trước"><svg viewBox="0 0 20 20"><path d="M4 3v14M17 3 7 10l10 7Z" fill="currentColor"/></svg></button>
+<button id="playSong" aria-label="Phát nhạc"><svg class="start"><use href="#play"/></svg><svg class="pause" viewBox="0 0 20 20"><path stroke-width="5" d="M6 4v12m8-12v12"/></svg></button>
+<button id="next" aria-label="Bài tiếp"><svg viewBox="0 0 20 20"><path d="M16 3v14M3 3l10 7-10 7Z" fill="currentColor"/></svg></button></div>
+<div class="progress"><time id="elapsed">0:00</time><input id="seek" aria-label="Tua nhạc" type="range" min="0" max="25" step=".1" value="0"><time id="total">0:25</time></div>
+<div class="vol"><button id="mute" aria-label="Tắt tiếng nhạc"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-5v16l-5-5H4Z"/><path class="waves" d="M17 9q3 3 0 6m3-9q5 6 0 12"/><path class="muted" d="m17 10 5 5m0-5-5 5"/></svg></button><input id="volume" type="range" min="0" max="100" aria-label="Âm lượng" value="48"></div>
+<button id="songs" class="square" aria-label="Danh sách nhạc" aria-expanded="false" aria-controls="queue"><svg viewBox="0 0 24 24"><path d="M2 5h11M2 10h9M2 15h6m9 2V5l5 1"/><circle cx="14" cy="17" r="3" fill="currentColor"/></svg></button>
 </div>
+<div id="queue" hidden>
+<div class="row"><strong>Đĩa nhạc của bạn</strong><button class="btn secondary" id="add">+ Thêm nhạc</button></div>
+<p>10 khúc nhạc gốc không lời. Chọn MP4 hoặc tệp âm thanh để nghe riêng trên máy trong phiên này.</p>
+<input type="file" multiple accept="audio/*,video/mp4,.m4a" id="local" hidden>
+<div id="tracks"></div></div>
+<audio id="player" preload="none" playsinline></audio>
 </section>
 <section id="library">
 <div class="row library">
-<h2 class="flex">Bộ sưu tập <span class="count" aria-live="polite">5</span></h2>
+<h2 class="flex">Bộ sưu tập <span class="count" aria-live="polite">5</span><span class="crew"></span></h2>
 <div class="tools" role="group" aria-label="Lọc giao diện">
 <button aria-pressed="true">Tất cả</button><button aria-pressed="false">Lua</button><button aria-pressed="false">Luau</button><button aria-pressed="false">Trả phí</button>
 </div></div>
@@ -174,7 +282,7 @@ h1{font-size:clamp(32px,9.4vw,49px);margin:11px 0;letter-spacing:-.055em}
 <div><div class="tag"><i class="pixel"></i>Giới thiệu</div><h2>Trieu-UI là gì?</h2><p>Trieu-UI là bộ sưu tập giao diện cho Roblox. Bạn có thể thử menu mẫu, rồi dùng thư viện đi kèm để tạo tab, nút và thanh trượt cho dự án của mình.</p></div>
 <div>
 <details open><summary>Làm sao để xem thử một UI?</summary><p>Chạm vào ảnh hoặc tên để mở phần giới thiệu. Biểu tượng phát cho biết mẫu có video. Với các mẫu còn lại, bạn có thể xem ảnh phóng to.</p></details>
-<details><summary>Tải về rồi mở tệp nào?</summary><p>Giải nén tệp ZIP và đọc hướng dẫn trong thư mục. Mở Run để xem bản mẫu, Example để tìm hiểu cách gọi hàm và Library để xem mã thư viện.</p></details>
+<details><summary>Tải về rồi mở tệp nào?</summary><p>Giải nén tệp ZIP và đọc hướng dẫn trong thư mục. Với Switchyard, gói nhẹ tự tải hình và âm thanh lần đầu. Bản ngoại tuyến nằm trong phần xem thử. Mở Run để xem bản mẫu, Example để tìm hiểu cách gọi hàm và Library để xem mã thư viện.</p></details>
 <details><summary>Mình có thể báo lỗi ở đâu?</summary><p>Vào Discord của Trieu-UI, gửi tên giao diện, thiết bị và ảnh chụp lỗi để mọi người dễ kiểm tra.</p></details>
 </div>
 </section>
@@ -182,14 +290,14 @@ h1{font-size:clamp(32px,9.4vw,49px);margin:11px 0;letter-spacing:-.055em}
 <div><h2>Cùng làm UI với Trieu</h2><p>Chia sẻ ý tưởng, khoe giao diện bạn làm và nhận tin khi có mẫu mới.</p></div>
 <a class="btn discord" href="https://discord.gg/EKJFfvuvg" target="_blank" rel="noopener noreferrer"><svg><use href="#dc"/></svg>Tham gia Discord</a>
 </section>
-</main>
-<footer><strong>Trieu-UI</strong><a class="flex" href="#top">Về đầu trang ↑</a></footer>
-</div>
+</div></main>
+<footer class="wrap"><strong>Trieu-UI</strong><a class="flex" href="#top">Về đầu trang ↑</a></footer>
+<div role="status" id="toast"></div>
 <dialog aria-labelledby="title"><button id="close" class="circle" aria-label="Đóng"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button><div id="media"></div><div class="info"><div class="row"><h2 id="title"></h2><span class="lang"></span></div><p class="desc"></p><div id="download"></div></div></dialog>
 <script>
 const base='https://trieu-ui-free.ng-t-studioo-6145.chatgpt.site/'
 const items=[
-['Switchyard','Lua','Switchyard23','777','Vuốt các toa tàu để đổi tab. Kéo đầu máy rồi thả để đưa khách về ga Trieu.','Bảng trạng thái hiển thị tên nhân vật và thời gian chơi. Bạn có thể thêm dữ liệu riêng và lưu cấu hình vào ba ô khác nhau.','Switchyard23'],
+['Switchyard','Lua','Switchyard23','27','Vuốt các toa tàu để đổi tab. Kéo đầu máy rồi thả để đưa khách về ga Trieu.','Bảng trạng thái hiển thị tên nhân vật và thời gian chơi. Bạn có thể thêm dữ liệu riêng và lưu cấu hình vào ba ô khác nhau.','Switchyard23'],
 ['Ribbon','Lua','Ribbon','24','Chuyển tab bằng bảy phím máy đánh chữ. Mỗi trang trượt lên như một tờ giấy mới.','Âm thanh phím cơ và chuyển động cuộn giấy đi cùng từng thao tác. Bật tiếng khi xem video để nghe thử.','Ribbon'],
 ['Chronos','Luau','Chronos-TimeStop','32','Chọn tab trên mặt đồng hồ và vuốt dọc để cuộn qua các tùy chọn.','Đoạn mở đầu mô phỏng khoảnh khắc thời gian ngừng trôi. Các mục điều khiển xuất hiện khi mặt đồng hồ mở ra.','TimeStop'],
 ['Tessen','Luau','Tessen','24','Mở từng nan quạt và chọn tab theo vòng cung. Chạm chốt để thu gọn menu.','Các nan quạt giúp nhóm nhiều tab trên một diện tích nhỏ. Bạn có thể bỏ qua đoạn mở đầu bằng cách chạm vào chốt.'],
@@ -202,13 +310,14 @@ const cards=items.map(([name,lang,zip,size,short,long,clip],i)=>{
  const poster=clip?base+(i===2?name:zip)+'.png':'./'+name+'.webp'
  const card=document.createElement('article')
  card.id=name.toLowerCase()
- card.innerHTML='<button class="shot" aria-label="Xem '+name+'"><img alt="" src="'+poster+'"><span class="play">'+icon(clip?'play':'zoom')+'</span></button><div class="content"><div class="row"><h3><button>'+name+'</button></h3><span class="lang '+lang.toLowerCase()+'">'+lang+'</span></div><p>'+short+'</p><a class="btn get" href="'+base+zip+'.zip" download="'+name+'.zip" aria-label="Tải '+name+'">'+icon('down')+'Tải miễn phí<small>ZIP · '+size+' KB</small></a></div>'
+ card.innerHTML='<button class="shot" aria-label="Xem '+name+'"><img alt="" src="'+poster+'"><span class="play">'+icon(clip?'play':'zoom')+'</span></button><div class="content"><div class="row"><h3><button>'+name+'</button></h3><span class="lang '+lang.toLowerCase()+'">'+lang+'</span></div><p>'+short+'</p><a class="btn get" href="'+(i===0?'./Switchyard':base+zip)+'.zip" download="'+name+'.zip" aria-label="Tải '+name+'">'+icon('down')+'Tải miễn phí<small>ZIP · '+size+' KB</small></a></div>'
  const show=()=>{
-  audio.pause()
+  player.pause();audio.pause()
   $('#title').textContent=name
   $('.info .lang').replaceWith(card.querySelector('.lang').cloneNode(true))
   $('.desc').textContent=short+' '+long
   $('#download').replaceChildren(card.querySelector('.get').cloneNode(true))
+  if(i===0)$('#download').insertAdjacentHTML('beforeend','<a class="offline" href="'+base+'Switchyard23.zip">Tải bản ngoại tuyến · 777 KB</a>')
   const media=document.createElement(clip?'video':'img')
   if(clip){media.controls=true;media.playsInline=true;media.poster=poster;media.src=base+clip+'.mp4';media.setAttribute('aria-label','Demo '+name)}
   else{media.src=poster;media.alt='Giao diện '+name}
@@ -243,26 +352,211 @@ filters.forEach((b,i)=>b.onclick=()=>filter(i))
 $('#empty a').onclick=()=>filter(0)
 sound.onclick=async()=>{
  if(!audio.paused)return audio.pause()
- try{await audio.play()}catch{sound.title='Không phát được lời chào'}
+ player.pause();try{await audio.play()}catch{toast('Không phát được lời chào')}
 }
 audio.onpause=audio.onplay=audio.onended=()=>{
  sound.setAttribute('aria-pressed',!audio.paused)
  sound.title=audio.paused?'Nghe lời chào':'Tạm dừng'
  sound.setAttribute('aria-label',sound.title)
 }
+let toastTimer
+function toast(t){clearTimeout(toastTimer);$('#toast').textContent=t;toastTimer=setTimeout(()=>$('#toast').textContent='',2900)}
+const player=$('#player'),queue=$('#queue'),radio=$('#radio'),seek=$('#seek'),volume=$('#volume')
+let songs=['Mưa trên phố','Hẹn em chiều ấy','Bên bờ vắng','Lá thư chưa gửi','Đèn khuya','Hộp nhạc cũ','Chuyện mùa hè','Gió qua hiên','Cửa sổ đêm','Hoàng hôn cuối'].map((title,i)=>({title,src:'./radio/'+i+'.mp4',credit:['Piano','Guitar','Sáo trúc','Đàn tranh','Lo-fi','Hộp nhạc','Guitar','Đàn bầu','Lo-fi','Cello'][i]+' · Nhạc gốc',length:25}))
+let index=0,serial=0
+function displayTime(sec){return Math.floor(sec/60)+':'+String(Math.floor(sec%60)).padStart(2,'0')}
+function tint(input){input.style.setProperty('--at',100*input.value/input.max+'%')}
+function syncTime(){
+ const duration=Number.isFinite(player.duration)?player.duration:songs[index].length
+ seek.disabled=!duration
+ seek.max=duration||1
+ seek.value=player.currentTime||0
+ $('#elapsed').textContent=displayTime(+seek.value)
+ $('#total').textContent=displayTime(duration)
+ tint(seek)
+}
+function setVolume(){
+ player.volume=volume.value/100
+ tint(volume)
+ const muted=player.muted||player.volume===0
+ $('#mute').classList.toggle('off',muted)
+ $('#mute').setAttribute('aria-label',muted?'Bật tiếng nhạc':'Tắt tiếng nhạc')
+}
+volume.oninput=()=>{player.muted=false;setVolume()}
+$('#mute').onclick=()=>{if(+volume.value===0){volume.value=48;player.muted=false}else player.muted=!player.muted;setVolume()}
+setVolume()
+function selectTrack(i,play=true){
+ index=(i+songs.length)%songs.length
+ const s=songs[index]
+ player.src=s.src
+ $('#song').textContent=s.title
+ $('#song').title=s.title
+ $('#credit').textContent=s.credit
+ radio.style.setProperty('--label',['#fb8db6','#f5b44d','#bcaaff','#a1d5ab','#9acffe'][index%5])
+ for(let [n,b] of [...$('#tracks').children].entries()){
+  b.classList.toggle('active',n===index)
+  b.setAttribute('aria-pressed',n===index)
+ }
+ serial++
+ syncTime()
+ if(play)startTrack()
+}
+function fillTracks(){
+ $('#tracks').replaceChildren()
+ songs.forEach((s,i)=>{
+  const b=document.createElement('button'),num=document.createElement('span')
+  num.textContent=String(i+1).padStart(2,'0')
+  b.append(num,document.createTextNode(s.title))
+  b.onclick=()=>selectTrack(i)
+  $('#tracks').append(b)
+ })
+}
+async function startTrack(){
+ const request=serial
+ audio.pause()
+ try{await player.play()}catch(e){if(request===serial&&e.name!=='AbortError')toast('Không phát được tệp này. Thử bài khác nhé.')}
+}
+function togglePlayer(){if(player.paused)startTrack();else player.pause()}
+player.onpause=player.onplay=()=>{
+ radio.classList.toggle('on',!player.paused)
+ $('#playSong').setAttribute('aria-label',player.paused?'Phát nhạc':'Tạm dừng nhạc')
+}
+player.onended=()=>selectTrack(index+1)
+player.ontimeupdate=player.onloadedmetadata=syncTime
+seek.oninput=()=>{if(player.readyState){player.currentTime=Number(seek.value);syncTime()}else{const dest=Number(seek.value);player.addEventListener('loadedmetadata',()=>{player.currentTime=dest},{once:true});player.load()}}
+$('#prev').onclick=()=>selectTrack(index-1)
+$('#next').onclick=()=>selectTrack(index+1)
+$('#playSong').onclick=$('.turn').onclick=togglePlayer
+$('#song').onclick=$('#songs').onclick=()=>{
+ queue.hidden=!queue.hidden
+ for(const el of [$('#songs'),$('#song')])el.setAttribute('aria-expanded',!queue.hidden)
+}
+$('#add').onclick=()=>$('#local').click()
+$('#local').onchange=e=>{
+ const list=[...e.target.files].filter(f=>f.type.startsWith('audio/')||/\.(mp4|m4a|wav|ogg|mp3)$/i.test(f.name))
+ if(!list.length)return toast('Hãy chọn tệp MP4 hoặc âm thanh.')
+ const first=songs.length
+ for(const f of list)songs.push({title:f.name.replace(/\.[^.]+$/,''),src:URL.createObjectURL(f),credit:'Nhạc từ máy',length:0})
+ fillTracks();selectTrack(first);e.target.value=''
+ $('#tracks').children[first].scrollIntoView({block:'nearest'})
+}
+fillTracks()
+selectTrack(0,false)
+let ac,enabled=true,hoverTime=0
+function soundFx(kind){
+ if(!enabled)return
+ try{
+ ac=ac||new (window.AudioContext||window.webkitAudioContext)()
+ if(ac.state==='suspended')ac.resume()
+ const [freq,end,dur,level]=({soft:[480,660,.045,.014],tap:[790,380,.078,.038],go:[392,1180,.17,.045],back:[660,260,.13,.035],pop:[520,1450,.105,.038],save:[970,1570,.16,.033],slide:[320,610,.075,.018],buddy:[710,1850,.16,.043]})[kind]
+ const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain()
+ o.type='triangle';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(end,t+dur)
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(level,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+dur)
+ o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur+.01)
+ }catch{}
+}
+$('#sfx').onclick=()=>{enabled=!enabled;$('#sfx').setAttribute('aria-pressed',enabled);if(enabled)soundFx('pop')}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('a,button,summary')
+ if(!b||b.id==='sfx')return
+ soundFx(b.matches('.get,.offline')?'save':b.matches('.shot,#demo,.discord')?'go':b.matches('#close,#prev')?'back':b.matches('.buddy')?'buddy':b.matches('.tools button,#tracks button,#songs,#next,summary')?'pop':'tap')
+},true)
+document.addEventListener('pointerover',e=>{
+ if(e.pointerType!=='mouse'||!ac||performance.now()-hoverTime<135)return
+ const b=e.target.closest('button,a,summary')
+ if(b&&!b.contains(e.relatedTarget)){soundFx('soft');hoverTime=performance.now()}
+})
+document.addEventListener('change',e=>{if(e.target.type==='range')soundFx('slide')})
 const hero=$('.hero')
-for(let i=0;i<16;i++){
+for(let i=0;i<24;i++){
  const star=document.createElement('i')
- star.style.cssText='left:'+(43+(i*23)%54)+'%;top:'+(6+(i*37)%81)+'%;width:'+(7+(i*7)%14)+'px;animation-delay:-'+i*.37+'s'
+ star.style.cssText='left:'+(15+(i*23)%85)+'%;top:'+(i%3===0?(6+(i*37)%71):0)+'%;animation-delay:-'+i*.73+'s;animation-duration:'+(i%3===0?3+i%5:7+i%6)+'s'
  $('.fx').append(star)
 }
 hero.onpointermove=e=>{
  if(motion.matches||e.pointerType!=='mouse')return
  const r=hero.getBoundingClientRect()
- hero.style.setProperty('--x',((e.clientX-r.left)/r.width-.5)*13+'px')
+ hero.style.setProperty('--x',((e.clientX-r.left)/r.width-.5)*11+'px')
  hero.style.setProperty('--y',((e.clientY-r.top)/r.height-.5)*9+'px')
 }
 hero.onpointerleave=()=>{hero.style.setProperty('--x','0px');hero.style.setProperty('--y','0px')}
+const alphabet={
+ T:'1111111/1111111/0011100/0011100/0011100/0011100/0011100/0011100/0011100',
+ r:'000000/000000/110111/111111/111000/110000/110000/110000/110000',
+ i:'11/11/00/11/11/11/11/11/11',
+ e:'0000000/0000000/0111110/1111111/1100011/1111111/1100000/1111110/0111111',
+ u:'0000000/0000000/1100011/1100011/1100011/1100011/1100011/1111111/0111011',
+ '-':'00000/00000/00000/00000/11111/11111/00000/00000/00000',
+ U:'1100011/1100011/1100011/1100011/1100011/1100011/1100011/1111111/0111110',
+ I:'111111/111111/001100/001100/001100/001100/001100/111111/111111'
+}
+let letters='',offset=1
+for(const ch of 'Trieu-UI'){
+ const rows=alphabet[ch].split('/')
+ let path=''
+ rows.forEach((r,y)=>[...r].forEach((bit,x)=>{if(bit==='1')path+='M'+(x+offset)+' '+(y+1)+'h1v1h-1Z'}))
+ letters+='<path d="'+path+'" fill="'+('UI'.includes(ch)?'#ec5889':'#402b51')+'"/>'
+ offset+=rows[0].length+1
+}
+$('#word').innerHTML='<svg viewBox="0 0 '+offset+' 11" shape-rendering="crispEdges" aria-hidden="true">'+letters+'</svg>'
+const sprites=[]
+const colors=[['#553046','#855065','#719ceb'],['#8d423d','#db7956','#ff94ac'],['#30233e','#5a4477','#b9adf9'],['#7d5446','#efab55','#ffe395'],['#5d3151','#9e6096','#f78ab2'],['#273353','#485884','#83ccbc'],['#8f4c4d','#d68066','#a9c4ff'],['#453053','#8c6394','#ffad6f']]
+function buddy(parent,i){
+ const b=document.createElement('button'),c=document.createElement('canvas')
+ b.className='buddy';b.dataset.say=['Xin chào!','Nghe nhạc nhé?','Mình là Mây!','Lên tàu thôi!','Gõ thử nào!','Tích tắc!','Mở quạt nhé!','Đi cùng mình!'][i]
+ b.setAttribute('aria-label','Chào '+['An','Mi','Mây','Bo','Na','Ken','Thư','Minh'][i])
+ c.width=32;c.height=34;b.append(c);parent.append(b)
+ const g=c.getContext('2d'),[hair,shine,shirt]=colors[i],ink='#40283f',skin='#ffdbb8',girl=[1,2,4,6].includes(i)
+ let until=0,timer
+ function rect(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
+ function line(pattern,x,y,map){
+ pattern.split('/').forEach((r,j)=>[...r].forEach((ch,k)=>{if(map[ch])rect(x+k,y+j,1,1,map[ch])}))
+ }
+ function draw(f){
+ const t=f+i*13,hop=f<until,wave=hop||t%52<9,dance=radio.classList.contains('on')
+ g.clearRect(0,0,32,34)
+ rect(7,31,18,2,'#522a5029')
+ const lift=hop?Math.round(3*Math.abs(Math.sin(t*.45))):0
+ g.save();g.translate(0,-lift)
+ for(const x of [11,17]){rect(x,26,5,6,ink);rect(x+1,27,3,2,'#fff2d9');rect(x,30,3,1,shine)}
+ g.translate(0,Math.round(Math.sin(t*(dance?.62:.26))*(dance?1.6:.8)))
+ if(girl){rect(5,11,22,13,ink);rect(6,12,20,11,hair)}
+ for(const sign of [-1,1]){
+ const x=sign===1?21:7,up=(wave&&sign===1)||hop
+ rect(x,up?17:22,5,5,ink);rect(x+1,up?18:23,3,3,skin)
+ rect(x,up?20:21,5,4,ink);rect(x+1,up?21:22,3,2,shirt)
+ }
+ rect(10,19,12,9,ink);rect(11,20,10,7,shirt);rect(13,21,6,1,'#fff4de');rect(15,23,2,2,'#fff')
+ if(girl){rect(9,26,14,3,ink);rect(10,26,12,2,shirt)}
+ g.translate(0,hop?-1:0)
+ rect(7,6,18,13,ink);rect(5,9,22,8,ink);rect(9,17,14,4,ink)
+ rect(8,9,16,9,skin);rect(10,17,12,3,skin);rect(6,13,20,3,skin)
+ const blink=t%43<3
+ for(let x of [11,19]){
+ rect(x,blink?15:13,2,blink?1:3,ink)
+ if(!blink)rect(x,13,1,1,'#fff')
+ }
+ rect(8,16,4,1,'#fc909a');rect(20,16,4,1,'#fc909a');rect(15,17,2,hop?2:1,ink)
+ line('......ooooooo......./....oohhhhhhhoo...../..oohhhssthhhhhoo.../.ohhssssshhhhhhhho../.ohhsshhsHHhhhhhho../ohhhhhhHHHHhhhhhhho./ohhhhhhhHHhhhhhhhho./ohhhohhohhhohhhohho./ohho.ho.hho.hho.ohho/oho..o..ho..oo...oho/oho..............oho',6,4,{o:ink,h:hair,s:shine,H:shine,t:'#ffd5ad'})
+ if(girl){
+ for(let x of [3,23]){
+ rect(x,8,6,9,ink);rect(x+1,9,4,7,hair);rect(x,8,6,3,shirt);rect(x+2,8,2,2,'#fff')
+ }
+ }else{
+ rect(11,3,5,3,hair);rect(10,2,4,2,ink);rect(7,9,4,2,shine)
+ }
+ if(i===3||i===7){rect(7,4,18,4,ink);rect(9,3,14,4,shirt);rect(5,7,21,2,ink);rect(14,4,4,3,'#fff2a8')}
+ if(i===2||i===6)line('o...o/oo.oo/opopo/ooooo',19,2,{o:ink,p:shirt})
+ if(wave)line('.pp.pp./ppppppp/ppppppp/.ppppp./..ppp../...p...',25,5+Math.round(Math.sin(t*.45)),{p:'#eb507f'})
+ g.restore()
+ }
+ b.onclick=()=>{until=Math.floor(performance.now()/85)+14;b.classList.add('talk');clearTimeout(timer);timer=setTimeout(()=>b.classList.remove('talk'),1500)}
+ draw(20)
+ sprites.push({draw,b})
+}
+for(let i=0;i<3;i++)buddy($('.crew'),i)
+cards.forEach((card,i)=>{const meta=card.querySelector('.row');buddy(meta,i+3);meta.append(meta.querySelector('.lang'))})
+setInterval(()=>{if(!motion.matches&&!document.hidden&&!dialog.open)for(const s of sprites){const r=s.b.getBoundingClientRect();if(r.top<innerHeight&&r.bottom>0)s.draw(Math.floor(performance.now()/85))}},85)
 if(!motion.matches&&'IntersectionObserver' in window){
  const observer=new IntersectionObserver(entries=>entries.forEach(e=>{
   if(!e.isIntersecting)return
