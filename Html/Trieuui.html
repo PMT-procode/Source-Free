@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Trieu-UI · Tải mã nguồn UI Roblox miễn phí</title>
-<meta name="description" content="Tải miễn phí Chronos V2, Tessen và Ironcraft cho Roblox. Mỗi gói ZIP có thư viện Lua hoặc Luau, ví dụ và bản chạy thử.">
+<meta name="description" content="Tải miễn phí RIBBON, Chronos V2, Tessen và Ironcraft cho Roblox. Mỗi gói ZIP có thư viện Lua hoặc Luau, ví dụ và bản chạy thử.">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f7f7f2;color:#262c24;font:16px/1.5 Arial,sans-serif}
@@ -32,7 +32,7 @@ p,footer{color:#596251}
 .tools{padding:4px;background:#e9ebdf;border-radius:30px;gap:2px}
 .tools [aria-pressed=true]{background:#293425;color:white}
 small{opacity:.8}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 article{border:1px solid #dedfd5;border-radius:22px;background:#fff;padding:12px;display:flex;flex-direction:column}
 figure{aspect-ratio:5/3;margin:0;overflow:hidden;border-radius:13px;display:grid;background:#eef0e5}
 video{min-width:0;width:100%;height:100%;object-fit:contain;background:#101925;min-height:0}
@@ -79,11 +79,19 @@ footer{flex-wrap:wrap}
 <div><h1>Kho giao diện <em>Roblox</em></h1>
 <p>Mỗi gói ZIP gồm mã nguồn, ví dụ và bản chạy thử.</p></div>
 <div class="tools" role="group" aria-label="Lọc theo giá">
-<button aria-pressed="true">Free <small>3</small></button>
+<button aria-pressed="true">Free <small>4</small></button>
 <button aria-pressed="false">Paid <small>0</small></button>
 </div>
 </div>
 <section class="grid" aria-label="UI miễn phí">
+<article id="ribbon">
+<figure><video controls playsinline preload="none" poster="https://trieu-ui-free.ng-t-studioo-6145.chatgpt.site/Ribbon.png" src="https://trieu-ui-free.ng-t-studioo-6145.chatgpt.site/Ribbon.mp4" aria-label="Mô phỏng RIBBON · Máy đánh chữ, 8 giây"></video></figure>
+<div class="meta"><h2>RIBBON</h2><span>Lua</span></div>
+<p>Máy đánh chữ cổ điển với 7 phím chuyển tab. Giấy cuộn theo từng trang, kèm tiếng gõ phím cơ.</p>
+<a href="https://trieu-ui-free.ng-t-studioo-6145.chatgpt.site/Ribbon.zip" download="Ribbon.zip" aria-label="Tải mã nguồn RIBBON miễn phí">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+Tải miễn phí <small>ZIP · 24 KB</small></a>
+</article>
 <article>
 <figure><video controls playsinline preload="none" poster="https://trieu-ui-free.ng-t-studioo-6145.chatgpt.site/Chronos.png" src="https://trieu-ui-free.ng-t-studioo-6145.chatgpt.site/TimeStop.mp4" aria-label="Mô phỏng Chronos V2 · Time Stop, 12 giây"></video></figure>
 <div class="meta"><h2>Chronos V2</h2><span>Luau</span></div>
@@ -119,7 +127,7 @@ Tải miễn phí <small>ZIP · 32 KB</small></a>
 <script>
 const filters = document.querySelectorAll('.tools button')
 function showPaid(paid) {
-  if(paid) document.querySelector("video").pause()
+  if(paid) videos.forEach(v => v.pause())
   document.querySelector('.grid').hidden = paid
   document.querySelector('#empty').hidden = !paid
   filters.forEach((button,index) => button.setAttribute('aria-pressed',String(paid === (index === 1))))
@@ -130,9 +138,12 @@ document.querySelector('#empty button').onclick = () => {
   filters[0].focus()
 }
 const audio = document.querySelector('audio')
-const video = document.querySelector('video')
-video.onplay = () => audio.pause()
-audio.addEventListener('play', () => video.pause())
+const videos = document.querySelectorAll('video')
+videos.forEach(video => video.onplay = () => {
+  audio.pause()
+  videos.forEach(other => { if (other !== video) other.pause() })
+})
+audio.addEventListener('play', () => videos.forEach(v => v.pause()))
 const sound = document.querySelector('#sound')
 sound.onclick = async () => {
   if (!audio.paused) return audio.pause()
