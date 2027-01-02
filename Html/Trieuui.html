@@ -221,6 +221,57 @@ footer{font-size:12px;padding:27px 0}
 @media(max-width:380px){.crew .buddy:nth-child(3){display:none}.logo{font-size:18px}.logo svg{width:26px}header .actions{gap:6px}.intro .btn{padding-inline:9px;font-size:12px}.intro p{font-size:12px}.deck{gap:4px 10px}.vol{width:45%}.kicker{font-size:9px}.transport{gap:6px}#song{font-size:15px}#credit{font-size:11px}.btn.discord{font-size:11px}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
 @media(max-width:710px){.crew .buddy:after{left:auto;right:0;transform:translateY(6px)}.crew .buddy.talk:after{transform:translateY(0)}}
+.content time{font-size:12px;font-weight:600;color:#775d80;margin:0 0 13px}
+.content p{margin-bottom:10px}
+#pick{width:min(390px,94%);padding:22px;background:linear-gradient(#ffe0e5,#fff8ec 35%);text-align:left}
+#pick form{float:right}#pick form button{font-size:22px;background:#fff}
+#pick h2{margin:7px 0 16px;font-size:24px}
+#choices{display:grid;gap:10px}
+.saveFile,.links a{display:flex;align-items:center;gap:13px;background:#fffdfa;color:var(--ink);border:2px solid;border-radius:9px;box-shadow:0 3px var(--ink);padding:9px 14px;font-weight:800;font-size:15px;transition:.16s}
+.saveFile svg{width:21px;height:21px}
+.saveFile small{display:block;font-weight:500;font-size:12px}
+.saveFile:first-child{background:#ffaac1}
+.saveFile:hover,.links a:hover{transform:translateY(-2px);background:#ffdc98}
+.saveFile:active,.links a:active{transform:translateY(2px)}
+#result{font-size:13px;margin:13px 0 0}
+.meet{display:flex;gap:16px;align-items:center;margin-top:32px;flex-wrap:wrap}
+.meet strong{font-size:21px}
+.links{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.links a{padding:8px 12px;font-size:13px;background:#ffbad1}
+.links a:nth-child(2){background:#9ee7bc}.links a:last-child{background:#cbb7fc}
+#park{flex:1 1 290px;height:122px;position:relative;isolation:isolate;background:linear-gradient(#bcdfff,#ffe1d2 84%,#abd982 84% 90%,#86bb70 90%);border:3px solid;border-radius:12px;overflow:hidden}
+#park:before{content:'✦　　　 ☁　　　 ✦　　 ☁';color:white;position:absolute;font-size:23px;left:8%;top:3px;white-space:nowrap;text-shadow:0 3px #dec4ef}
+#park .buddy{position:absolute;bottom:14px;width:55px;height:58px;transform-origin:50% 90%;animation:dash 12s infinite linear}
+#park .buddy+button{animation-delay:-2.35s;animation-direction:alternate;bottom:7px}
+#park .buddy.talk{animation-play-state:paused;z-index:3}
+#park .buddy:after{bottom:95%;font-size:10px}
+@keyframes dash{
+0%{left:0;transform:rotate(0)}
+12%{left:24%;transform:rotate(9deg)}
+16%{left:30%;transform:translateY(-23px) rotate(-7deg)}
+20%{left:36%;transform:rotate(9deg)}
+31%{left:53%;transform:rotate(10deg)}
+34%{left:57%;transform:translateY(-7px) rotate(36deg)}
+36%,41%{left:60%;transform:rotate(86deg)}
+43%{left:60%;transform:rotate(70deg)}
+45%,48%{left:60%;transform:rotate(86deg)}
+51%{left:60%;transform:rotate(-12deg)}
+54%{left:60%;transform:scale(1.06,.87)}
+57%{left:60%;transform:translateY(-15px)}
+59%{left:60%;transform:scaleX(-1)}
+74%{left:40%;transform:scaleX(-1) rotate(8deg)}
+89%{left:16%;transform:scaleX(-1) rotate(-6deg)}
+98%{left:0;transform:scaleX(-1)}
+100%{left:0;transform:scaleX(1)}}
+@media(max-width:980px){nav a[href="#park"]{display:none}}
+@media(max-width:450px){.links a{font-size:12px;padding:8px}}
+@media(prefers-reduced-motion:reduce){#park .buddy{left:25%}#park .buddy+button{left:58%}}
+@media(prefers-reduced-motion:no-preference){
+.crew .buddy canvas{transform-origin:50% 90%;animation:skip 13s infinite}
+.crew .buddy:nth-child(2) canvas{animation-delay:-4s}
+.crew .buddy:nth-child(3) canvas{animation-delay:-8s}
+@keyframes skip{0%,9%,34%,100%{transform:none}11%{transform:scale(1.1,.88)}14%{transform:translate(-6px,-12px) rotate(-12deg)}17%{transform:scale(1.12,.86)}20%{transform:translate(5px,-9px) rotate(14deg)}22%,25%{transform:translateX(4px) rotate(53deg)}27%{transform:rotate(-10deg)}30%{transform:translateY(-6px)}}
+}
 </style></head>
 <body id="top">
 <svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
@@ -231,7 +282,7 @@ footer{font-size:12px;padding:27px 0}
 </defs></svg>
 <header class="wrap">
 <a href="#top" class="logo" aria-label="Trieu-UI"><svg viewBox="0 0 22 20" shape-rendering="crispEdges"><path fill="#482c50" d="M3 0h5v2h1v4h4V2h1V0h5v2h1v6h1v2h1v6h-2v2h-3v2H5v-2H2v-2H0v-6h1V8h1V2h1Z"/><path fill="#fff6df" d="M4 2h3v6h8V2h3v7h1v2h1v4h-2v2h-3v1H7v-1H4v-2H2v-4h1V9h1Z"/><path fill="#ff92ad" d="M5 3h1v5H5zm11 0h1v5h-1zM3 13h4v2H3zm12 0h4v2h-4z"/><path fill="#482c50" d="M6 10h2v3H6zm8 0h2v3h-2zm-4 3h2v2h-2z"/></svg>Trieu-UI</a>
-<nav><a href="#library">Giao diện</a><a href="#radio">Góc nhạc</a><a href="#guide">Hướng dẫn</a></nav>
+<nav><a href="#library">Giao diện</a><a href="#radio">Góc nhạc</a><a href="#park">Kết nối</a><a href="#guide">Hướng dẫn</a></nav>
 <div class="actions">
 <button id="sound" class="square" title="Nghe lời chào" aria-label="Nghe lời chào" aria-pressed="false"><span aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
 <button id="sfx" class="square" aria-label="Âm thanh tương tác" title="Âm thanh tương tác" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-5v16l-5-5H4Z"/><path class="waves" d="M17 9q3 3 0 6m3-9q5 6 0 12"/><path class="muted" d="m17 10 5 5m0-5-5 5"/></svg></button>
@@ -253,18 +304,18 @@ footer{font-size:12px;padding:27px 0}
 <section id="radio" aria-label="Máy nghe nhạc">
 <div class="deck">
 <button class="turn" aria-label="Phát hoặc dừng nhạc"><span class="disc"><i></i></span><span class="arm"></span></button>
-<div class="now"><div class="kicker"><i class="meter"><b></b><b></b><b></b><b></b><b></b></i> TRIEU RADIO</div><button id="song" aria-expanded="false" aria-controls="queue">Mưa trên phố</button><div id="credit">Piano · Nhạc gốc</div></div>
+<div class="now"><div class="kicker"><i class="meter"><b></b><b></b><b></b><b></b><b></b></i> TRIEU RADIO</div><button id="song" aria-expanded="false" aria-controls="queue">Bản nhạc 01</button><div id="credit">Trieu chọn · 01</div></div>
 <div class="transport">
 <button id="prev" aria-label="Bài trước"><svg viewBox="0 0 20 20"><path d="M4 3v14M17 3 7 10l10 7Z" fill="currentColor"/></svg></button>
 <button id="playSong" aria-label="Phát nhạc"><svg class="start"><use href="#play"/></svg><svg class="pause" viewBox="0 0 20 20"><path stroke-width="5" d="M6 4v12m8-12v12"/></svg></button>
 <button id="next" aria-label="Bài tiếp"><svg viewBox="0 0 20 20"><path d="M16 3v14M3 3l10 7-10 7Z" fill="currentColor"/></svg></button></div>
-<div class="progress"><time id="elapsed">0:00</time><input id="seek" aria-label="Tua nhạc" type="range" min="0" max="25" step=".1" value="0"><time id="total">0:25</time></div>
+<div class="progress"><time id="elapsed">0:00</time><input id="seek" aria-label="Tua nhạc" type="range" min="0" max="25" step=".1" value="0"><time id="total">0:48</time></div>
 <div class="vol"><button id="mute" aria-label="Tắt tiếng nhạc"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-5v16l-5-5H4Z"/><path class="waves" d="M17 9q3 3 0 6m3-9q5 6 0 12"/><path class="muted" d="m17 10 5 5m0-5-5 5"/></svg></button><input id="volume" type="range" min="0" max="100" aria-label="Âm lượng" value="48"></div>
 <button id="songs" class="square" aria-label="Danh sách nhạc" aria-expanded="false" aria-controls="queue"><svg viewBox="0 0 24 24"><path d="M2 5h11M2 10h9M2 15h6m9 2V5l5 1"/><circle cx="14" cy="17" r="3" fill="currentColor"/></svg></button>
 </div>
 <div id="queue" hidden>
 <div class="row"><strong>Đĩa nhạc của bạn</strong><button class="btn secondary" id="add">+ Thêm nhạc</button></div>
-<p>10 khúc nhạc gốc không lời. Chọn MP4 hoặc tệp âm thanh để nghe riêng trên máy trong phiên này.</p>
+<p>3 bản thu do Trieu chọn. Chọn MP4 hoặc tệp âm thanh để nghe riêng trên máy trong phiên này.</p>
 <input type="file" multiple accept="audio/*,video/mp4,.m4a" id="local" hidden>
 <div id="tracks"></div></div>
 <audio id="player" preload="none" playsinline></audio>
@@ -282,7 +333,7 @@ footer{font-size:12px;padding:27px 0}
 <div><div class="tag"><i class="pixel"></i>Giới thiệu</div><h2>Trieu-UI là gì?</h2><p>Trieu-UI là bộ sưu tập giao diện cho Roblox. Bạn có thể thử menu mẫu, rồi dùng thư viện đi kèm để tạo tab, nút và thanh trượt cho dự án của mình.</p></div>
 <div>
 <details open><summary>Làm sao để xem thử một UI?</summary><p>Chạm vào ảnh hoặc tên để mở phần giới thiệu. Biểu tượng phát cho biết mẫu có video. Với các mẫu còn lại, bạn có thể xem ảnh phóng to.</p></details>
-<details><summary>Tải về rồi mở tệp nào?</summary><p>Giải nén tệp ZIP và đọc hướng dẫn trong thư mục. Với Switchyard, gói nhẹ tự tải hình và âm thanh lần đầu. Bản ngoại tuyến nằm trong phần xem thử. Mở Run để xem bản mẫu, Example để tìm hiểu cách gọi hàm và Library để xem mã thư viện.</p></details>
+<details><summary>Tải về rồi mở tệp nào?</summary><p>Chọn Tải miễn phí để tải trọn bộ ZIP hoặc lấy riêng một tệp. Với Switchyard, gói nhẹ tự tải hình và âm thanh lần đầu. Bản ngoại tuyến nằm trong phần xem thử. Mở Run để xem bản mẫu, Example để tìm hiểu cách gọi hàm và Library để xem mã thư viện.</p></details>
 <details><summary>Mình có thể báo lỗi ở đâu?</summary><p>Vào Discord của Trieu-UI, gửi tên giao diện, thiết bị và ảnh chụp lỗi để mọi người dễ kiểm tra.</p></details>
 </div>
 </section>
@@ -291,9 +342,9 @@ footer{font-size:12px;padding:27px 0}
 <a class="btn discord" href="https://discord.gg/EKJFfvuvg" target="_blank" rel="noopener noreferrer"><svg><use href="#dc"/></svg>Tham gia Discord</a>
 </section>
 </div></main>
-<footer class="wrap"><strong>Trieu-UI</strong><a class="flex" href="#top">Về đầu trang ↑</a></footer>
+<section class="wrap meet"><div><strong>Gặp Trieu ở đây</strong><div class="links"><a target="_blank" rel="noopener" href="https://www.tiktok.com/@trieu1082?_r=1&amp;_t=ZP-9CjataTP538">♪ TikTok</a><a target="_blank" rel="noopener" href="https://open.spotify.com/user/31zrgyznoa3h45g6ke5lu3rizj3q?si=DRNS0IuOSBGBotwZw8d9jg&amp;utm_source=copy-link">◉ Spotify</a><a target="_blank" rel="noopener" href="https://discord.gg/EKJFfvuvg">Discord</a></div></div><div id="park"></div></section><footer class="wrap"><strong>Trieu-UI</strong><a class="flex" href="#top">Về đầu trang ↑</a></footer>
 <div role="status" id="toast"></div>
-<dialog aria-labelledby="title"><button id="close" class="circle" aria-label="Đóng"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button><div id="media"></div><div class="info"><div class="row"><h2 id="title"></h2><span class="lang"></span></div><p class="desc"></p><div id="download"></div></div></dialog>
+<dialog aria-labelledby="title"><button id="close" class="circle" aria-label="Đóng"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button><div id="media"></div><div class="info"><div class="row"><h2 id="title"></h2><span class="lang"></span></div><p class="desc"></p><div id="download"></div></div></dialog><dialog id="pick" aria-labelledby="pickName"><form method="dialog"><button class="circle" aria-label="Đóng lựa chọn">×</button></form><div class="kicker">TRIEU-UI / TẢI VỀ</div><h2 id="pickName"></h2><div id="choices"></div><p role="status" id="result"></p></dialog>
 <script>
 const base='https://trieu-ui-free.ng-t-studioo-6145.chatgpt.site/'
 const items=[
@@ -306,17 +357,26 @@ const items=[
 const $=s=>document.querySelector(s)
 const dialog=$('dialog'),audio=$('audio'),sound=$('#sound'),motion=matchMedia('(prefers-reduced-motion: reduce)')
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
+const posted=["2027-01-02T02:15:32Z", "2027-01-02T00:16:11Z", "2027-01-01T01:52:58Z", "2026-12-31T16:12:51Z", "2026-12-31T16:12:51Z"]
+const entries=[{"Example": [52, 1013, 2576, "e9414c7220292916638cc6425814eb20c8a0a4e199c19796ff4b4b862bb9e87a"], "Library": [1117, 11212, 34930, "e3186e6d6a4381489e93d536a404f70db3ea6da3fc0c70b39e6d4a88efe979e4"], "Run": [14580, 12344, 39075, "ce41f4556076debd94f16989de8786cb3530f7ea99efdcf1edda057251a68c89"]}, {"Example": [48, 373, 751, "efc08d6a127472bc452c9b80de2d7494bc8ac4e0c3c2a143136fea8fac181743"], "Library": [469, 11010, 39422, "272542643d6a6f86afb623a7e123180917e9e81e69bd02d7c0e03b092161a92f"], "Run": [11852, 12237, 43538, "8102fb7a3fceb0ce5331cc602b9c48e590ecf7f7c9e7af10815e94d5fb978104"]}, {"Example": [78, 2369, 6588, "2da85d31fcaadfbce93a941b55b3fb7ab689d5349c5063d4a1be830f74cb6b36"], "Library": [4188, 12951, 48742, "7d32178334808c5ede65b92ca8688309e16f2e9eed48cb956c263f9dc0db2dd3"], "Run": [17213, 15449, 60695, "6c8595ac49b535120871279e8afe45032db706511f84a75cba700e2f3f08ea02"]}, {"Example": [77, 1998, 5591, "3de03bb4369e17731887c92251fe555081e0300f08fa10604846ccd503fdb960"], "Library": [2152, 10339, 34844, "cbdee88081e4d69e5523d610c0297d02fab4f8505c40fe8885cf13f799fdf425"], "Run": [12564, 12115, 40401, "1eba825eee8ad0059012c165cf7bc54cc2fff178b72a5ceabb1149c869370727"]}, {"Example": [79, 1113, 2834, "2931e83c8f0cbe8566ad391bb3b697fa725fc5f5216da578ff6529d5f604c01d"], "Library": [1271, 15391, 55845, "2bf774d05a4406c681a594f57baca7286772edd4417494e8b631b0766be14601"], "Run": [16737, 16234, 58981, "577e5783c748d9aaa063da36af037507e49eda576bd8b66cf5f2ac58c1da3c18"]}]
 const cards=items.map(([name,lang,zip,size,short,long,clip],i)=>{
  const poster=clip?base+(i===2?name:zip)+'.png':'./'+name+'.webp'
  const card=document.createElement('article')
  card.id=name.toLowerCase()
- card.innerHTML='<button class="shot" aria-label="Xem '+name+'"><img alt="" src="'+poster+'"><span class="play">'+icon(clip?'play':'zoom')+'</span></button><div class="content"><div class="row"><h3><button>'+name+'</button></h3><span class="lang '+lang.toLowerCase()+'">'+lang+'</span></div><p>'+short+'</p><a class="btn get" href="'+(i===0?'./Switchyard':base+zip)+'.zip" download="'+name+'.zip" aria-label="Tải '+name+'">'+icon('down')+'Tải miễn phí<small>ZIP · '+size+' KB</small></a></div>'
+ card.innerHTML='<button class="shot" aria-label="Xem '+name+'"><img alt="" src="'+poster+'"><span class="play">'+icon(clip?'play':'zoom')+'</span></button><div class="content"><div class="row"><h3><button>'+name+'</button></h3><span class="lang '+lang.toLowerCase()+'">'+lang+'</span></div><p>'+short+'</p><a class="btn get" aria-haspopup="dialog" href="'+('./'+(i===0?'Switchyard':zip))+'.zip" download="'+name+'.zip" aria-label="Tải '+name+'">'+icon('down')+'Tải miễn phí<small>Chọn tệp ▾</small></a></div>'
+ const stamp=document.createElement('time')
+ stamp.dateTime=posted[i]
+ stamp.textContent='Đăng ngày '+new Date(posted[i]).toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric'})
+ stamp.title=new Date(posted[i]).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+' (VN)'
+ card.querySelector('.get').before(stamp)
+ card.querySelector('.get').onclick=e=>choose(e,i)
  const show=()=>{
   player.pause();audio.pause()
   $('#title').textContent=name
   $('.info .lang').replaceWith(card.querySelector('.lang').cloneNode(true))
   $('.desc').textContent=short+' '+long
   $('#download').replaceChildren(card.querySelector('.get').cloneNode(true))
+  $('#download .get').onclick=e=>choose(e,i)
   if(i===0)$('#download').insertAdjacentHTML('beforeend','<a class="offline" href="'+base+'Switchyard23.zip">Tải bản ngoại tuyến · 777 KB</a>')
   const media=document.createElement(clip?'video':'img')
   if(clip){media.controls=true;media.playsInline=true;media.poster=poster;media.src=base+clip+'.mp4';media.setAttribute('aria-label','Demo '+name)}
@@ -362,7 +422,7 @@ audio.onpause=audio.onplay=audio.onended=()=>{
 let toastTimer
 function toast(t){clearTimeout(toastTimer);$('#toast').textContent=t;toastTimer=setTimeout(()=>$('#toast').textContent='',2900)}
 const player=$('#player'),queue=$('#queue'),radio=$('#radio'),seek=$('#seek'),volume=$('#volume')
-let songs=['Mưa trên phố','Hẹn em chiều ấy','Bên bờ vắng','Lá thư chưa gửi','Đèn khuya','Hộp nhạc cũ','Chuyện mùa hè','Gió qua hiên','Cửa sổ đêm','Hoàng hôn cuối'].map((title,i)=>({title,src:'./radio/'+i+'.mp4',credit:['Piano','Guitar','Sáo trúc','Đàn tranh','Lo-fi','Hộp nhạc','Guitar','Đàn bầu','Lo-fi','Cello'][i]+' · Nhạc gốc',length:25}))
+let songs=[48.715,19.921,29.35].map((length,i)=>({title:'Bản nhạc 0'+(i+1),src:'./music/track'+(i+1)+'.m4a',credit:'Trieu chọn · 0'+(i+1),length}))
 let index=0,serial=0
 function displayTime(sec){return Math.floor(sec/60)+':'+String(Math.floor(sec%60)).padStart(2,'0')}
 function tint(input){input.style.setProperty('--at',100*input.value/input.max+'%')}
@@ -459,7 +519,7 @@ $('#sfx').onclick=()=>{enabled=!enabled;$('#sfx').setAttribute('aria-pressed',en
 document.addEventListener('click',e=>{
  const b=e.target.closest('a,button,summary')
  if(!b||b.id==='sfx')return
- soundFx(b.matches('.get,.offline')?'save':b.matches('.shot,#demo,.discord')?'go':b.matches('#close,#prev')?'back':b.matches('.buddy')?'buddy':b.matches('.tools button,#tracks button,#songs,#next,summary')?'pop':'tap')
+ soundFx(b.matches('.get,.offline,.saveFile')?'save':b.matches('.shot,#demo,.discord')?'go':b.matches('#close,#prev')?'back':b.matches('.buddy')?'buddy':b.matches('.tools button,#tracks button,#songs,#next,summary')?'pop':'tap')
 },true)
 document.addEventListener('pointerover',e=>{
  if(e.pointerType!=='mouse'||!ac||performance.now()-hoverTime<135)return
@@ -467,6 +527,52 @@ document.addEventListener('pointerover',e=>{
  if(b&&!b.contains(e.relatedTarget)){soundFx('soft');hoverTime=performance.now()}
 })
 document.addEventListener('change',e=>{if(e.target.type==='range')soundFx('slide')})
+const pick=$('#pick'),cache=new Map()
+pick.onclick=e=>{if(e.target===pick)pick.close()}
+function choose(e,i){
+ e.preventDefault()
+ const [name,lang,zip,size]=items[i],dest=$('#choices'),url=cards[i].querySelector('.get').href
+ $('#pickName').textContent=name
+ dest.replaceChildren()
+ $('#result').textContent=''
+ function link(href,file,title,hint){
+  const a=document.createElement('a')
+  a.href=href;a.download=file;a.className='saveFile'
+  a.innerHTML=icon('down')+'<span>'+title+'<small>'+hint+'</small></span>'
+  dest.append(a)
+  return a
+ }
+ link(url,name+'.zip','ZIP · Trọn bộ',size+' KB · Tất cả tệp')
+ for(const [key,hint] of [['Run','Chạy UI ngay'],['Library','Lib · Thư viện giao diện'],['Example','Exam · Mẫu gọi hàm']]){
+  const [start,len,bytes,hash]=entries[i][key],file=key+'.'+lang.toLowerCase()
+  const a=link('#',name+'-'+file,file,hint)
+  a.onclick=async event=>{
+   if(a.protocol==='blob:')return
+   event.preventDefault()
+   if(a.dataset.busy)return
+   a.dataset.busy='1'
+   const report=t=>{if(a.isConnected)$('#result').textContent=t}
+   report('Đang chuẩn bị '+file+'…')
+   try{
+    if(!cache.has(url))cache.set(url,fetch(url).then(r=>{if(!r.ok)throw Error();return r.blob()}))
+    const data=(await cache.get(url)).slice(start,start+len)
+    const stream=data.stream().pipeThrough(new DecompressionStream('deflate-raw'))
+    const buffer=await new Response(stream).arrayBuffer()
+    const digest=await crypto.subtle.digest('SHA-256',buffer)
+    if(bytes!==buffer.byteLength||Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')!==hash)throw Error()
+    if(!a.isConnected||!pick.open)return
+    a.href=URL.createObjectURL(new Blob([buffer],{type:'application/octet-stream'}))
+    a.click()
+    report('Nếu chưa thấy tệp, chạm lại vào '+file+'.')
+   }catch{cache.delete(url);report('Không tách được tệp trên trình duyệt này. Hãy tải ZIP trọn bộ.')}
+   finally{delete a.dataset.busy}
+  }
+ }
+ if(i===0) link(base+'Switchyard23.zip','Switchyard-offline.zip','ZIP · Ngoại tuyến','777 KB · Kèm hình và âm thanh')
+ pick.showModal()
+}
+pick.onclose=()=>{for(const a of pick.querySelectorAll('a'))if(a.protocol==='blob:'){const url=a.href;setTimeout(()=>URL.revokeObjectURL(url),60000)}}
+
 const hero=$('.hero')
 for(let i=0;i<24;i++){
  const star=document.createElement('i')
@@ -516,13 +622,16 @@ function buddy(parent,i){
  const t=f+i*13,hop=f<until,wave=hop||t%52<9,dance=radio.classList.contains('on')
  g.clearRect(0,0,32,34)
  rect(7,31,18,2,'#522a5029')
- const lift=hop?Math.round(3*Math.abs(Math.sin(t*.45))):0
+ const runner=parent.id==='park',phase=runner?b.getAnimations()[0]?.currentTime/1000||0:0
+ const run=runner&&!motion.matches&&((phase%12)<4.2||(phase%12)>7)
+ const stride=run?Math.round(Math.sin(t*1.45)*3):0
+ const lift=run?Math.abs(stride):hop?Math.round(3*Math.abs(Math.sin(t*.45))):0
  g.save();g.translate(0,-lift)
- for(const x of [11,17]){rect(x,26,5,6,ink);rect(x+1,27,3,2,'#fff2d9');rect(x,30,3,1,shine)}
+ for(const x of [11-stride,17+stride]){rect(x,26,5,6,ink);rect(x+1,27,3,2,'#fff2d9');rect(x,30,3,1,shine)}
  g.translate(0,Math.round(Math.sin(t*(dance?.62:.26))*(dance?1.6:.8)))
  if(girl){rect(5,11,22,13,ink);rect(6,12,20,11,hair)}
  for(const sign of [-1,1]){
- const x=sign===1?21:7,up=(wave&&sign===1)||hop
+ const x=sign===1?21:7,up=run?sign*stride>0:(wave&&sign===1)||hop
  rect(x,up?17:22,5,5,ink);rect(x+1,up?18:23,3,3,skin)
  rect(x,up?20:21,5,4,ink);rect(x+1,up?21:22,3,2,shirt)
  }
@@ -554,9 +663,10 @@ function buddy(parent,i){
  draw(20)
  sprites.push({draw,b})
 }
+buddy($('#park'),0);buddy($('#park'),1)
 for(let i=0;i<3;i++)buddy($('.crew'),i)
 cards.forEach((card,i)=>{const meta=card.querySelector('.row');buddy(meta,i+3);meta.append(meta.querySelector('.lang'))})
-setInterval(()=>{if(!motion.matches&&!document.hidden&&!dialog.open)for(const s of sprites){const r=s.b.getBoundingClientRect();if(r.top<innerHeight&&r.bottom>0)s.draw(Math.floor(performance.now()/85))}},85)
+setInterval(()=>{if(!motion.matches&&!document.hidden&&!dialog.open&&!pick.open)for(const s of sprites){const r=s.b.getBoundingClientRect();if(r.top<innerHeight&&r.bottom>0)s.draw(Math.floor(performance.now()/85))}},85)
 if(!motion.matches&&'IntersectionObserver' in window){
  const observer=new IntersectionObserver(entries=>entries.forEach(e=>{
   if(!e.isIntersecting)return
