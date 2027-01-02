@@ -2,167 +2,274 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Trieu-UI · Tải mã nguồn UI Roblox miễn phí</title>
-<meta name="description" content="Tải miễn phí SWITCHYARD 2.3, RIBBON, Chronos V2, Tessen và Ironcraft cho Roblox. Mỗi gói ZIP có thư viện Lua hoặc Luau, ví dụ và bản chạy thử.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f9ff">
+<title>Trieu-UI · Thư viện giao diện Roblox miễn phí</title>
+<meta name="description" content="Xem trước Switchyard, Ribbon, Chronos, Tessen và Ironcraft. Tải miễn phí mã nguồn Lua và Luau kèm thư viện và ví dụ.">
+<meta property="og:image" content="https://pmt-procode.github.io/Source-Free/Html/sky.webp">
+<link rel="preload" href="./sky.webp" as="image">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f7f7f2;color:#262c24;font:16px/1.5 Arial,sans-serif}
-header,main,footer{width:min(1160px,92%);margin:auto}
-header,footer,.brand,.heading,.tools,article a,.meta,button{display:flex;align-items:center;justify-content:space-between;gap:10px}
-header{padding:20px 0;border-bottom:1px solid #dedfd5}
-.brand{font:bold 27px Georgia;letter-spacing:-1px}
-.brand svg{width:35px}
-button,a{color:inherit;font:inherit;cursor:pointer}
-button{background:none;border:0;padding:11px 15px;border-radius:30px;font-size:14px}
-button:hover{background:#e8ecdf}
-#sound{border:1px solid #d6d9cc}
-#sound span{display:flex;gap:3px;align-items:center;height:16px}
-i{width:3px;background:#576c45;height:7px;border-radius:3px}
-i:nth-child(2){height:15px;animation-delay:-.3s!important}
-i:last-child{height:11px;animation-delay:-.5s!important}
-#sound[aria-pressed=true] i{animation:pulse .65s ease-in-out infinite alternate}
-@keyframes pulse{to{transform:scaleY(.35)}}
-.heading{margin:42px 0 26px;align-items:end;flex-wrap:wrap;gap:20px}
-h1,h2,p{margin:0}
-h1{font:clamp(38px,5.4vw,64px)/1.12 Georgia;letter-spacing:-.045em}
-em{color:#536a40}
-p,footer{color:#596251}
-.heading p{margin-top:12px}
-.tools{padding:4px;background:#e9ebdf;border-radius:30px;gap:2px}
-.tools [aria-pressed=true]{background:#293425;color:white}
-small{opacity:.8}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
-article{border:1px solid #dedfd5;border-radius:22px;background:#fff;padding:12px;display:flex;flex-direction:column}
-figure{aspect-ratio:5/3;margin:0;overflow:hidden;border-radius:13px;display:grid;background:#eef0e5}
-video{min-width:0;width:100%;height:100%;object-fit:contain;background:#101925;min-height:0}
-img{width:100%;height:100%;object-fit:cover;min-height:0;transition:transform .55s ease}
-article:hover img{transform:scale(1.025)}
-.meta{margin:18px 10px 6px}
-h2{font:34px Georgia;letter-spacing:-1px}
-.meta span{font-size:13px;color:#526246;border:1px solid #dde2d5;padding:3px 10px;border-radius:18px}
-article p{margin:0 10px 20px;font-size:15px;flex:1}
-article a{text-decoration:none;background:#d6ed97;border-radius:12px;padding:14px 18px;font-weight:bold;transition:background .2s}
-article a:hover{background:#c2e676}
-article a svg{width:21px;stroke:currentColor;stroke-width:1.8;fill:none}
-article a small{margin-left:auto;font-weight:400}
-footer{border-top:1px solid #dedfd5;margin-top:32px;padding:20px 0;font-size:14px}
-#empty{text-align:center;padding:80px 10px;border:1px dashed #b9c3aa;border-radius:24px}
-#empty p{margin:12px 0}
-#empty button{margin:auto;background:#d6ed97}
-[hidden]{display:none}
-@media(max-width:970px){
-main{max-width:610px}
-h2{font-size:28px}
-.grid{grid-template-columns:1fr;gap:16px}
-.heading{margin:24px 0 16px;gap:14px}
-.heading p{font-size:14px}
-header{padding:14px 0}
-h2{font-size:30px}
-footer{flex-wrap:wrap}
+:root{--blue:#175bed;--ink:#101e3c;--muted:#50617d;--line:#dce5f3;--paper:#f6f9ff;font:16px/1.55 'Be Vietnam Pro',Arial,sans-serif;color:var(--ink);background:var(--paper);scroll-behavior:smooth;scroll-padding-top:22px}
+body,h1,h2,h3,p,figure{margin:0}
+a,button{color:inherit;cursor:pointer;font:inherit;font-weight:600;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:transform .22s,background .22s,color .22s,box-shadow .22s}
+button{border:0;background:none;padding:0}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #3595ff;outline-offset:3px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.wrap{width:min(1200px,92%);margin:auto}
+.flex,nav,.logo,.btn,header,.row,.actions,.tag,.tools,footer{display:flex;align-items:center}
+header,.row,footer{justify-content:space-between}
+header{height:88px;gap:20px}
+.logo{font-size:25px;letter-spacing:-1.3px;font-weight:900;gap:10px}
+.logo b{color:var(--blue)}
+.logo svg{width:37px;height:39px;stroke:none;transition:transform .4s}
+.logo:hover svg{transform:rotate(-10deg) translateY(-3px)}
+nav{gap:34px;font-size:14px;color:#445574}
+nav a{position:relative}
+nav a:after{content:"";position:absolute;bottom:-8px;left:50%;right:50%;height:3px;background:var(--blue);border-radius:4px;transition:.22s}
+nav a:hover:after{left:0;right:0}
+nav a:hover{color:var(--blue)}
+.actions{gap:13px}
+.btn{justify-content:center;gap:10px;padding:0 20px;height:47px;border-radius:14px;font-size:14px;font-weight:700;white-space:nowrap}
+.primary{background:var(--blue);color:white;box-shadow:0 4px 0 #1043bb,0 9px 20px #0851dc30}
+.discord{background:#5662ea;color:white;box-shadow:0 3px 0 #3f47ba}
+.discord svg{width:22px;height:22px;stroke:none;fill:currentColor}
+.btn:hover{transform:translateY(-3px);filter:brightness(1.05)}
+.btn:active,button:active{transform:translateY(2px)}
+#sound,.circle{border-radius:50%;display:grid;place-items:center;width:44px;height:44px;background:white;border:1px solid var(--line);color:var(--ink)}
+#sound span{display:flex;align-items:center;gap:2px;height:22px}
+#sound i{width:3px;height:8px;background:currentColor;border-radius:4px}
+#sound i:nth-child(2){height:16px;animation-delay:-.27s}
+#sound i:nth-child(3){height:22px;animation-delay:-.13s}
+#sound i:nth-child(4){height:13px;animation-delay:-.32s}
+#sound[aria-pressed=true],#sound:hover,.circle:hover{background:#e0ecff;color:var(--blue)}
+#sound[aria-pressed=true] i{animation-name:wave;animation-duration:.48s;animation-direction:alternate;animation-iteration-count:infinite}
+@keyframes wave{to{height:4px}}
+.hero{isolation:isolate;position:relative;border-radius:30px;overflow:hidden;background:#bce9ff;min-height:clamp(382px,32vw,420px);display:flex;align-items:center;padding:42px 5%;box-shadow:inset 0 0 0 1px #337abe13}
+.sky,.hero:before,.fx{position:absolute;inset:0;pointer-events:none;z-index:-2}
+.sky{background:url(./sky.webp) 74% 50% /cover;inset:-9px;transform:translate(var(--x,0),var(--y,0));transition:transform 1s ease-out}
+.hero:before{content:"";z-index:-1;background:linear-gradient(90deg,#d6f2ffdf,#d5f2ff9c 31%,transparent 57%)}
+.fx{overflow:hidden;z-index:-1}
+.fx i,.pixel{display:inline-block;color:#1d66ec;background:currentColor;clip-path:polygon(40% 0,60% 0,60% 23%,76% 23%,76% 40%,100% 40%,100% 60%,76% 60%,76% 77%,60% 77%,60% 100%,40% 100%,40% 77%,24% 77%,24% 60%,0 60%,0 40%,24% 40%,24% 23%,40% 23%);width:18px;aspect-ratio:1}
+.fx i{position:absolute;color:white;animation:shine 3.6s ease-in-out infinite}
+@keyframes shine{0%,100%{opacity:.14;transform:translateY(5px) scale(.45)}50%{opacity:1;transform:translateY(-8px) scale(1.1)}}
+@keyframes rise{from{opacity:0;transform:translateY(17px)}to{opacity:1;transform:none}}
+.intro>*{animation:rise .64s cubic-bezier(.17,.68,.27,1) backwards}
+.tag{gap:9px;font-size:12px;letter-spacing:1.5px;font-weight:800;text-transform:uppercase;color:#164fbd}
+h1{font-size:clamp(46px,4.6vw,68px);font-weight:900;line-height:1.12;letter-spacing:-.058em;margin:15px 0 16px}
+h1 span{color:var(--blue)}
+.intro h1{animation-delay:.07s}
+.intro p{max-width:415px;font-weight:500;color:#334c70;font-size:16px;animation-delay:.14s}
+.intro .actions{margin-top:26px;animation-delay:.21s}
+.intro .btn{height:50px}
+.secondary{background:#ffffffde;box-shadow:0 3px 0 #9cc2df}
+#library{margin-top:50px}
+h2{font-size:clamp(26px,2.2vw,34px);letter-spacing:-.05em;font-weight:800;line-height:1.28}
+h2.flex{gap:12px}
+.count{display:inline-grid;place-items:center;border-radius:10px;background:#dfebff;color:var(--blue);font-size:16px;letter-spacing:0;min-width:33px;padding:5px}
+.tools{padding:4px;border:1px solid var(--line);border-radius:14px;background:#ebf0f9;gap:3px}
+.tools button{height:34px;padding:0 16px;border-radius:10px;font-size:13px;color:var(--muted)}
+.tools button[aria-pressed=true]{background:white;color:var(--blue);box-shadow:0 2px 5px #1c37601a}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:24px}
+article{padding:10px;background:white;border-radius:22px;border:1px solid var(--line);box-shadow:0 6px 18px #19386107;transition:transform .35s,box-shadow .35s,border-color .35s;display:flex;flex-direction:column;min-width:0}
+article:hover,article:target{transform:translateY(-5px);box-shadow:0 17px 34px #26448116;border-color:#b5cef7}
+.shot{display:block;position:relative;aspect-ratio:16/9;width:100%;overflow:hidden;border-radius:14px;background:#142038}
+.shot img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .58s cubic-bezier(.18,.68,.24,1)}
+.shot:hover img{transform:scale(1.05)}
+.play{display:grid;place-items:center;position:absolute;right:12px;bottom:12px;width:37px;height:37px;border:1px solid #ffffff85;background:#0a193fb8;color:white;backdrop-filter:blur(8px);border-radius:50%;transition:.25s}
+.shot:hover .play{background:var(--blue);transform:scale(1.09)}
+.play svg{width:17px}
+.content{padding:17px 10px 10px;display:flex;flex-direction:column;flex:1}
+h3{font-size:22px;letter-spacing:-.8px;line-height:1.32}
+h3 button{font-weight:800}
+h3 button:hover{color:var(--blue)}
+.lang{color:#1858cf;background:#e8f1ff;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700}
+.lang.luau{background:#efeaff;color:#6442b6}
+.content p,.desc,.guide p,details p{color:var(--muted);font-size:14px;line-height:1.7}
+.content p{margin:10px 0 19px;flex:1}
+.get{background:#eaf2ff;color:#1254d1;height:45px;border-radius:11px;gap:8px;font-size:14px}
+.get:hover{background:var(--blue);color:white}
+.get small{font-size:12px;font-weight:500;opacity:.85;margin-left:auto}
+[hidden]{display:none!important}
+#empty{padding:45px 15px;text-align:center;color:var(--muted)}
+#empty a{color:var(--blue)}
+.guide{margin:65px 0 45px;display:grid;gap:6%;grid-template-columns:1fr 1.45fr;padding:38px;background:white;border:1px solid var(--line);border-radius:24px}
+.guide h2{margin:14px 0}
+details{border-bottom:1px solid var(--line);padding:18px 0}
+details:last-child{border:0}
+summary{font-size:16px;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:'+';font-size:24px;line-height:1;color:var(--blue);transition:transform .25s}
+details[open] summary:after{transform:rotate(45deg)}
+details p{padding-top:10px;animation:rise .28s}
+.community{padding:32px 38px;border-radius:24px;background:#142451;color:white;position:relative;overflow:hidden;gap:20px}
+.community p{color:#dce6ff;font-size:15px;margin-top:8px}
+.community .btn{background:white;box-shadow:0 3px 0 #adbbf7;color:#3948c8}
+footer{padding:36px 0;color:#536684;font-size:13px}
+footer a{gap:8px}
+dialog{color:inherit;border:0;background:white;border-radius:22px;padding:0;width:min(700px,94%);max-height:92dvh;overscroll-behavior:contain}
+dialog[open]{animation:rise .3s}
+dialog::backdrop{background:#081631aa;backdrop-filter:blur(7px)}
+body:has(dialog[open]){overflow:hidden}
+#media>*{width:100%;display:block;max-height:49vh;object-fit:contain;background:#0d1528}
+#close{position:absolute;top:12px;right:12px;z-index:2;width:38px;height:38px}
+.info{padding:23px}
+.desc{margin:12px 0 20px;font-size:15px}
+@media(max-width:980px){
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))}nav{gap:18px}.hero:before{background:linear-gradient(90deg,#d5f2ff 5%,#d5f2ffdf 32%,transparent 68%)}.intro p{max-width:355px}.hero{padding:34px 4%}.sky{background-position:68% center}h1{font-size:45px}.guide{padding:26px}header{gap:10px}.btn{padding:0 15px}}
+@media(max-width:800px){nav{display:none}.grid{gap:16px}.intro .btn{font-size:13px;padding:0 12px}.intro p{max-width:320px}.guide{grid-template-columns:1fr;gap:10px}.community{flex-wrap:wrap}.hero:before{background:linear-gradient(90deg,#d5f2ff 12%,#d5f2ffea 38%,transparent 73%)}}
+@media(max-width:670px){
+.wrap{width:92%}header{height:70px}.logo{font-size:21px;gap:6px}.logo svg{width:31px;height:33px}header .actions{gap:8px}header .discord{font-size:13px;padding:0 12px;gap:7px;height:38px}#sound{width:38px;height:38px}
+.hero{display:block;padding:26px 22px clamp(205px,53vw,290px);border-radius:22px;background:#c2eaff}
+.sky{inset:auto -5px -6px;height:clamp(245px,65vw,355px);background-position:91% bottom}
+.hero:before{background:linear-gradient(#c2eaff 0%,#c2eaff 50%,transparent 68%)}
+.tag{font-size:10px;letter-spacing:1px}
+h1{font-size:clamp(32px,9.4vw,49px);margin:11px 0;letter-spacing:-.055em}
+.intro p{font-size:14px;max-width:390px}.intro .actions{margin-top:16px;gap:9px}.intro .btn{height:43px;border-radius:11px;padding:0 13px}
+#library{margin-top:34px}.row.library{align-items:flex-start;flex-direction:column;gap:16px}.grid{grid-template-columns:1fr;margin-top:17px;gap:22px}.tools{width:100%}.tools button{flex:1;padding:0 6px;white-space:nowrap}
+.guide{margin:38px 0 22px;padding:22px}.community{padding:25px}.community p{font-size:14px}footer{font-size:12px}
 }
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}article:hover img{transform:none}}
-</style>
-</head>
-<body>
+@media(max-width:370px){.intro .btn{font-size:12px;padding:0 8px}.hero{padding-inline:16px}.logo{font-size:19px}.intro .actions{gap:6px}}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
+</style></head>
+<body id="top">
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<symbol id="dc" viewBox="0 0 24 24"><path d="M20.3 4.8A19 19 0 0 0 15.6 3l-.6 1.3a17 17 0 0 0-6 0L8.4 3a19 19 0 0 0-4.7 1.8C.7 9.2-.2 13.6.2 18a19 19 0 0 0 5.7 2.9l1.2-2a11 11 0 0 1-1.8-.9l.5-.4c4 1.8 8.5 1.8 12.4 0l.5.4-1.8.9 1.2 2a19 19 0 0 0 5.7-2.9c.4-5.1-1-9.5-3.5-13.2ZM8.1 15.3c-1.3 0-2.3-1.2-2.3-2.7S6.8 10 8.1 10s2.4 1.2 2.4 2.6-1.1 2.7-2.4 2.7Zm7.8 0c-1.3 0-2.4-1.2-2.4-2.7s1.1-2.6 2.4-2.6 2.3 1.2 2.3 2.6-1 2.7-2.3 2.7Z"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="m6 3 14 9-14 9Z"/></symbol>
+<symbol id="zoom" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+</defs></svg>
+<div class="wrap">
 <header>
-<div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true">
-<path d="M2 7 30 3 20 29 14 17Z" fill="#9caf7b"/>
-<path d="m2 7 12 10L30 3" fill="#d9e8bc"/>
-<path d="m14 17 6 12 1-17 9-9Z" fill="#70845a"/>
-<path d="m14 17 7-5-1 17" fill="#bacd9c"/></svg>Trieu-UI.</div>
-<button id="sound" aria-pressed="false"><span aria-hidden="true"><i></i><i></i><i></i></span><b>Lời chào</b></button>
+<a href="#top" class="logo" aria-label="Trieu-UI"><svg viewBox="0 0 38 40" aria-hidden="true"><path fill="#113faa" d="M2 11l17-9 17 9v18l-17 9-17-9z"/><path fill="#1f68ff" d="M2 11l17 9v18L2 29z"/><path fill="#51baff" d="M2 11l17-9 17 9-17 9z"/><path fill="white" d="m8 11 11-5.7L30 11l-4.5 2.4-4-2.1v14.2L19 27l-2.5-1.5V11.3l-4 2.1z"/></svg><span>Trieu<b>-UI</b></span></a>
+<nav><a href="#library">Giao diện</a><a href="#guide">Hướng dẫn</a><a href="#community">Cộng đồng</a></nav>
+<div class="actions">
+<button id="sound" title="Nghe lời chào" aria-label="Nghe lời chào" aria-pressed="false"><span aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
+<a class="btn discord" href="https://discord.gg/EKJFfvuvg" target="_blank" rel="noopener noreferrer"><svg><use href="#dc"/></svg>Discord</a>
+</div>
 <audio preload="none" src="../Trieu-UI.mp3"></audio>
 </header>
 <main>
-<div class="heading">
-<div><h1>Kho giao diện <em>Roblox</em></h1>
-<p>Mỗi gói ZIP gồm mã nguồn, ví dụ và bản chạy thử.</p></div>
-<div class="tools" role="group" aria-label="Lọc theo giá">
-<button aria-pressed="true">Free <small>5</small></button>
-<button aria-pressed="false">Paid <small>0</small></button>
+<section class="hero">
+<div class="sky"></div><div class="fx" aria-hidden="true"></div>
+<div class="intro">
+<div class="tag"><i class="pixel"></i>Thư viện Lua &amp; Luau</div>
+<h1>Giao diện Roblox<br><span>miễn phí</span></h1>
+<p>Xem thử từng giao diện và tải trọn bộ mã nguồn, thư viện cùng ví dụ để dùng cho dự án của bạn.</p>
+<div class="actions"><a class="btn primary" href="#library">Khám phá UI <svg viewBox="0 0 24 24"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></a><button class="btn secondary" id="demo"><svg><use href="#play"/></svg>Xem demo</button></div>
 </div>
-</div>
-<section class="grid" aria-label="UI miễn phí">
-<article id="switchyard">
-<figure><video controls playsinline preload="none" poster="https://trieu-ui-free.ng-t-studioo-6145.chatgpt.site/Switchyard23.png" src="https://trieu-ui-free.ng-t-studioo-6145.chatgpt.site/Switchyard23.mp4" aria-label="Mô phỏng SWITCHYARD 2.3 · Ga tàu, 23 giây"></video></figure>
-<div class="meta"><h2>SWITCHYARD 2.3</h2><span>Lua</span></div>
-<p>Vuốt ngang đoàn tàu để chọn tab. Kéo đầu máy rồi thả để tàu chạy một vòng và đưa khách đến quán Trieu.</p>
-<a href="https://trieu-ui-free.ng-t-studioo-6145.chatgpt.site/Switchyard23.zip" download="Switchyard23.zip" aria-label="Tải mã nguồn SWITCHYARD 2.3 miễn phí">
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
-Tải miễn phí <small>ZIP · 777 KB</small></a>
-</article>
-<article id="ribbon">
-<figure><video controls playsinline preload="none" poster="https://trieu-ui-free.ng-t-studioo-6145.chatgpt.site/Ribbon.png" src="https://trieu-ui-free.ng-t-studioo-6145.chatgpt.site/Ribbon.mp4" aria-label="Mô phỏng RIBBON · Máy đánh chữ, 8 giây"></video></figure>
-<div class="meta"><h2>RIBBON</h2><span>Lua</span></div>
-<p>Máy đánh chữ cổ điển với 7 phím chuyển tab. Giấy cuộn theo từng trang, kèm tiếng gõ phím cơ.</p>
-<a href="https://trieu-ui-free.ng-t-studioo-6145.chatgpt.site/Ribbon.zip" download="Ribbon.zip" aria-label="Tải mã nguồn RIBBON miễn phí">
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
-Tải miễn phí <small>ZIP · 24 KB</small></a>
-</article>
-<article>
-<figure><video controls playsinline preload="none" poster="https://trieu-ui-free.ng-t-studioo-6145.chatgpt.site/Chronos.png" src="https://trieu-ui-free.ng-t-studioo-6145.chatgpt.site/TimeStop.mp4" aria-label="Mô phỏng Chronos V2 · Time Stop, 12 giây"></video></figure>
-<div class="meta"><h2>Chronos V2</h2><span>Luau</span></div>
-<p>Chọn tab trên mặt đồng hồ, vuốt dọc để cuộn. Xem intro Time Stop ngay trong video.</p>
-<a href="https://trieu-ui-free.ng-t-studioo-6145.chatgpt.site/Chronos-TimeStop.zip" download="Chronos-TimeStop.zip" aria-label="Tải mã nguồn Chronos V2 miễn phí">
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
-Tải miễn phí <small>ZIP · 32 KB</small></a>
-</article>
-<article>
-<figure><img src="./Tessen.webp" alt="Giao diện Tessen"></figure>
-<div class="meta"><h2>Tessen</h2><span>Luau</span></div>
-<p>Menu hình quạt, mở từng nan và chuyển tab theo vòng cung.</p>
-<a href="https://trieu-ui-free.ng-t-studioo-6145.chatgpt.site/Tessen.zip" download="Tessen.zip" aria-label="Tải mã nguồn Tessen miễn phí">
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
-Tải miễn phí <small>ZIP · 24 KB</small></a>
-</article>
-<article>
-<figure><img src="./Ironcraft.webp" alt="Giao diện Ironcraft"></figure>
-<div class="meta"><h2>Ironcraft</h2><span>Lua</span></div>
-<p>Menu phong cách Minecraft với hiệp sĩ và kho đồ pixel.</p>
-<a href="https://trieu-ui-free.ng-t-studioo-6145.chatgpt.site/Ironcraft.zip" download="Ironcraft.zip" aria-label="Tải mã nguồn Ironcraft miễn phí">
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
-Tải miễn phí <small>ZIP · 32 KB</small></a>
-</article>
 </section>
-<section id="empty" hidden>
-<h2>Chưa có UI trả phí</h2>
-<p>Tất cả giao diện hiện có đều miễn phí.</p>
-<button>Quay lại mục Free</button>
+<section id="library">
+<div class="row library">
+<h2 class="flex">Bộ sưu tập <span class="count" aria-live="polite">5</span></h2>
+<div class="tools" role="group" aria-label="Lọc giao diện">
+<button aria-pressed="true">Tất cả</button><button aria-pressed="false">Lua</button><button aria-pressed="false">Luau</button><button aria-pressed="false">Trả phí</button>
+</div></div>
+<div class="grid"></div>
+<p id="empty" hidden>Chưa có giao diện trả phí. <a href="#library">Xem tất cả giao diện miễn phí</a></p>
+</section>
+<section class="guide" id="guide">
+<div><div class="tag"><i class="pixel"></i>Giới thiệu</div><h2>Trieu-UI là gì?</h2><p>Trieu-UI là bộ sưu tập giao diện cho Roblox. Bạn có thể thử menu mẫu, rồi dùng thư viện đi kèm để tạo tab, nút và thanh trượt cho dự án của mình.</p></div>
+<div>
+<details open><summary>Làm sao để xem thử một UI?</summary><p>Chạm vào ảnh hoặc tên để mở phần giới thiệu. Biểu tượng phát cho biết mẫu có video. Với các mẫu còn lại, bạn có thể xem ảnh phóng to.</p></details>
+<details><summary>Tải về rồi mở tệp nào?</summary><p>Giải nén tệp ZIP và đọc hướng dẫn trong thư mục. Mở Run để xem bản mẫu, Example để tìm hiểu cách gọi hàm và Library để xem mã thư viện.</p></details>
+<details><summary>Mình có thể báo lỗi ở đâu?</summary><p>Vào Discord của Trieu-UI, gửi tên giao diện, thiết bị và ảnh chụp lỗi để mọi người dễ kiểm tra.</p></details>
+</div>
+</section>
+<section id="community" class="community row">
+<div><h2>Cùng làm UI với Trieu</h2><p>Chia sẻ ý tưởng, khoe giao diện bạn làm và nhận tin khi có mẫu mới.</p></div>
+<a class="btn discord" href="https://discord.gg/EKJFfvuvg" target="_blank" rel="noopener noreferrer"><svg><use href="#dc"/></svg>Tham gia Discord</a>
 </section>
 </main>
-<footer><span>Trieu-UI · Lua &amp; Luau</span><span>Giải nén ZIP rồi mở file Run để thử UI.</span></footer>
+<footer><strong>Trieu-UI</strong><a class="flex" href="#top">Về đầu trang ↑</a></footer>
+</div>
+<dialog aria-labelledby="title"><button id="close" class="circle" aria-label="Đóng"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button><div id="media"></div><div class="info"><div class="row"><h2 id="title"></h2><span class="lang"></span></div><p class="desc"></p><div id="download"></div></div></dialog>
 <script>
-const filters = document.querySelectorAll('.tools button')
-function showPaid(paid) {
-  if(paid) videos.forEach(v => v.pause())
-  document.querySelector('.grid').hidden = paid
-  document.querySelector('#empty').hidden = !paid
-  filters.forEach((button,index) => button.setAttribute('aria-pressed',String(paid === (index === 1))))
-}
-filters.forEach((button,index) => button.onclick = () => showPaid(index === 1))
-document.querySelector('#empty button').onclick = () => {
-  showPaid(false)
-  filters[0].focus()
-}
-const audio = document.querySelector('audio')
-const videos = document.querySelectorAll('video')
-videos.forEach(video => video.onplay = () => {
+const base='https://trieu-ui-free.ng-t-studioo-6145.chatgpt.site/'
+const items=[
+['Switchyard','Lua','Switchyard23','777','Vuốt các toa tàu để đổi tab. Kéo đầu máy rồi thả để đưa khách về ga Trieu.','Bảng trạng thái hiển thị tên nhân vật và thời gian chơi. Bạn có thể thêm dữ liệu riêng và lưu cấu hình vào ba ô khác nhau.','Switchyard23'],
+['Ribbon','Lua','Ribbon','24','Chuyển tab bằng bảy phím máy đánh chữ. Mỗi trang trượt lên như một tờ giấy mới.','Âm thanh phím cơ và chuyển động cuộn giấy đi cùng từng thao tác. Bật tiếng khi xem video để nghe thử.','Ribbon'],
+['Chronos','Luau','Chronos-TimeStop','32','Chọn tab trên mặt đồng hồ và vuốt dọc để cuộn qua các tùy chọn.','Đoạn mở đầu mô phỏng khoảnh khắc thời gian ngừng trôi. Các mục điều khiển xuất hiện khi mặt đồng hồ mở ra.','TimeStop'],
+['Tessen','Luau','Tessen','24','Mở từng nan quạt và chọn tab theo vòng cung. Chạm chốt để thu gọn menu.','Các nan quạt giúp nhóm nhiều tab trên một diện tích nhỏ. Bạn có thể bỏ qua đoạn mở đầu bằng cách chạm vào chốt.'],
+['Ironcraft','Lua','Ironcraft','32','Menu hiệp sĩ với biểu tượng pixel và các ô vật phẩm như trong một chiếc rương.','Chọn giao diện này nếu bạn thích bố cục kho đồ với nhân vật minh họa, thanh công cụ và các nút dạng khối.']
+]
+const $=s=>document.querySelector(s)
+const dialog=$('dialog'),audio=$('audio'),sound=$('#sound'),motion=matchMedia('(prefers-reduced-motion: reduce)')
+const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
+const cards=items.map(([name,lang,zip,size,short,long,clip],i)=>{
+ const poster=clip?base+(i===2?name:zip)+'.png':'./'+name+'.webp'
+ const card=document.createElement('article')
+ card.id=name.toLowerCase()
+ card.innerHTML='<button class="shot" aria-label="Xem '+name+'"><img alt="" src="'+poster+'"><span class="play">'+icon(clip?'play':'zoom')+'</span></button><div class="content"><div class="row"><h3><button>'+name+'</button></h3><span class="lang '+lang.toLowerCase()+'">'+lang+'</span></div><p>'+short+'</p><a class="btn get" href="'+base+zip+'.zip" download="'+name+'.zip" aria-label="Tải '+name+'">'+icon('down')+'Tải miễn phí<small>ZIP · '+size+' KB</small></a></div>'
+ const show=()=>{
   audio.pause()
-  videos.forEach(other => { if (other !== video) other.pause() })
+  $('#title').textContent=name
+  $('.info .lang').replaceWith(card.querySelector('.lang').cloneNode(true))
+  $('.desc').textContent=short+' '+long
+  $('#download').replaceChildren(card.querySelector('.get').cloneNode(true))
+  const media=document.createElement(clip?'video':'img')
+  if(clip){media.controls=true;media.playsInline=true;media.poster=poster;media.src=base+clip+'.mp4';media.setAttribute('aria-label','Demo '+name)}
+  else{media.src=poster;media.alt='Giao diện '+name}
+  $('#media').replaceChildren(media)
+  dialog.showModal()
+  dialog.scrollTop=0
+  if(clip&&!motion.matches)media.play().catch(()=>{})
+ }
+ card.querySelectorAll('button').forEach(b=>b.onclick=show)
+ $('.grid').append(card)
+ return card
 })
-audio.addEventListener('play', () => videos.forEach(v => v.pause()))
-const sound = document.querySelector('#sound')
-sound.onclick = async () => {
-  if (!audio.paused) return audio.pause()
-  try { await audio.play() }
-  catch { sound.querySelector('b').textContent = 'Thử lại' }
+$('#demo').onclick=()=>cards[0].querySelector('button').click()
+$('#close').onclick=()=>dialog.close()
+dialog.onclose=()=>{const media=$('video');if(media)media.pause();$('#media').replaceChildren()}
+dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
+const filters=[...document.querySelectorAll('.tools button')]
+function filter(active){
+ filters.forEach((b,i)=>b.setAttribute('aria-pressed',i===active))
+ let n=0
+ cards.forEach((c,i)=>{
+  c.hidden=active!==0&&items[i][1]!==filters[active].textContent
+  if(!c.hidden){
+   if(!motion.matches)c.animate([{opacity:.2,transform:'translateY(12px)'},{opacity:1,transform:'translateY(0)'}],{duration:350,delay:n*45,fill:'backwards'})
+   n++
+  }
+ })
+ $('.count').textContent=n
+ $('#empty').hidden=n>0
 }
-function sync() {
-  sound.setAttribute('aria-pressed',String(!audio.paused))
-  sound.querySelector('b').textContent = audio.paused ? 'Lời chào' : 'Tạm dừng'
+filters.forEach((b,i)=>b.onclick=()=>filter(i))
+$('#empty a').onclick=()=>filter(0)
+sound.onclick=async()=>{
+ if(!audio.paused)return audio.pause()
+ try{await audio.play()}catch{sound.title='Không phát được lời chào'}
 }
-audio.onplay = audio.onpause = audio.onended = sync
+audio.onpause=audio.onplay=audio.onended=()=>{
+ sound.setAttribute('aria-pressed',!audio.paused)
+ sound.title=audio.paused?'Nghe lời chào':'Tạm dừng'
+ sound.setAttribute('aria-label',sound.title)
+}
+const hero=$('.hero')
+for(let i=0;i<16;i++){
+ const star=document.createElement('i')
+ star.style.cssText='left:'+(43+(i*23)%54)+'%;top:'+(6+(i*37)%81)+'%;width:'+(7+(i*7)%14)+'px;animation-delay:-'+i*.37+'s'
+ $('.fx').append(star)
+}
+hero.onpointermove=e=>{
+ if(motion.matches||e.pointerType!=='mouse')return
+ const r=hero.getBoundingClientRect()
+ hero.style.setProperty('--x',((e.clientX-r.left)/r.width-.5)*13+'px')
+ hero.style.setProperty('--y',((e.clientY-r.top)/r.height-.5)*9+'px')
+}
+hero.onpointerleave=()=>{hero.style.setProperty('--x','0px');hero.style.setProperty('--y','0px')}
+if(!motion.matches&&'IntersectionObserver' in window){
+ const observer=new IntersectionObserver(entries=>entries.forEach(e=>{
+  if(!e.isIntersecting)return
+  observer.unobserve(e.target)
+  e.target.animate([{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'translateY(0)'}],{duration:480,easing:'ease-out'})
+ }),{threshold:.06})
+ document.querySelectorAll('article,.guide,.community').forEach(e=>observer.observe(e))
+}
 </script>
-</body>
-</html>
+</body></html>
