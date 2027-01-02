@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fff8ee">
 <title>Trieu-UI · Thư viện giao diện Roblox miễn phí</title>
-<meta name="description" content="Xem trước Switchyard, Ribbon, Chronos, Tessen và Ironcraft. Tải miễn phí mã nguồn Lua và Luau kèm thư viện và ví dụ.">
+<meta name="description" content="Xem trước Liquid, Switchyard, Ribbon, Chronos, Tessen và Ironcraft. Tải miễn phí mã nguồn Lua và Luau kèm thư viện và ví dụ.">
 <meta property="og:image" content="https://pmt-procode.github.io/Source-Free/Html/dusk.webp">
 <link rel="preload" href="./dusk.webp" as="image">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -322,7 +322,7 @@ footer{font-size:12px;padding:27px 0}
 </section>
 <section id="library">
 <div class="row library">
-<h2 class="flex">Bộ sưu tập <span class="count" aria-live="polite">5</span><span class="crew"></span></h2>
+<h2 class="flex">Bộ sưu tập <span class="count" aria-live="polite">6</span><span class="crew"></span></h2>
 <div class="tools" role="group" aria-label="Lọc giao diện">
 <button aria-pressed="true">Tất cả</button><button aria-pressed="false">Lua</button><button aria-pressed="false">Luau</button><button aria-pressed="false">Trả phí</button>
 </div></div>
@@ -348,6 +348,7 @@ footer{font-size:12px;padding:27px 0}
 <script>
 const base='https://trieu-ui-free.ng-t-studioo-6145.chatgpt.site/'
 const items=[
+['Liquid','Luau','Liquid','33','Chạm vào từng giọt chrome để chuyển tab. Một dải nước nối giọt vừa chọn với khung viền xanh neon.','Bản mẫu có 7 tab. Kéo tiêu đề để di chuyển, thu nhỏ thành giọt nước hoặc tắt dải nối trong Hiệu ứng. Lần đầu mở cần mạng để tải hình và âm thanh.','Liquid'],
 ['Switchyard','Lua','Switchyard23','27','Vuốt các toa tàu để đổi tab. Kéo đầu máy rồi thả để đưa khách về ga Trieu.','Bảng trạng thái hiển thị tên nhân vật và thời gian chơi. Bạn có thể thêm dữ liệu riêng và lưu cấu hình vào ba ô khác nhau.','Switchyard23'],
 ['Ribbon','Lua','Ribbon','24','Chuyển tab bằng bảy phím máy đánh chữ. Mỗi trang trượt lên như một tờ giấy mới.','Âm thanh phím cơ và chuyển động cuộn giấy đi cùng từng thao tác. Bật tiếng khi xem video để nghe thử.','Ribbon'],
 ['Chronos','Luau','Chronos-TimeStop','32','Chọn tab trên mặt đồng hồ và vuốt dọc để cuộn qua các tùy chọn.','Đoạn mở đầu mô phỏng khoảnh khắc thời gian ngừng trôi. Các mục điều khiển xuất hiện khi mặt đồng hồ mở ra.','TimeStop'],
@@ -357,13 +358,13 @@ const items=[
 const $=s=>document.querySelector(s)
 const dialog=$('dialog'),audio=$('audio'),sound=$('#sound'),motion=matchMedia('(prefers-reduced-motion: reduce)')
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
-const posted=["2027-01-02T02:15:32Z", "2027-01-02T00:16:11Z", "2027-01-01T01:52:58Z", "2026-12-31T16:12:51Z", "2026-12-31T16:12:51Z"]
-const entries=[{"Example": [52, 1013, 2576, "e9414c7220292916638cc6425814eb20c8a0a4e199c19796ff4b4b862bb9e87a"], "Library": [1117, 11212, 34930, "e3186e6d6a4381489e93d536a404f70db3ea6da3fc0c70b39e6d4a88efe979e4"], "Run": [14580, 12344, 39075, "ce41f4556076debd94f16989de8786cb3530f7ea99efdcf1edda057251a68c89"]}, {"Example": [48, 373, 751, "efc08d6a127472bc452c9b80de2d7494bc8ac4e0c3c2a143136fea8fac181743"], "Library": [469, 11010, 39422, "272542643d6a6f86afb623a7e123180917e9e81e69bd02d7c0e03b092161a92f"], "Run": [11852, 12237, 43538, "8102fb7a3fceb0ce5331cc602b9c48e590ecf7f7c9e7af10815e94d5fb978104"]}, {"Example": [78, 2369, 6588, "2da85d31fcaadfbce93a941b55b3fb7ab689d5349c5063d4a1be830f74cb6b36"], "Library": [4188, 12951, 48742, "7d32178334808c5ede65b92ca8688309e16f2e9eed48cb956c263f9dc0db2dd3"], "Run": [17213, 15449, 60695, "6c8595ac49b535120871279e8afe45032db706511f84a75cba700e2f3f08ea02"]}, {"Example": [77, 1998, 5591, "3de03bb4369e17731887c92251fe555081e0300f08fa10604846ccd503fdb960"], "Library": [2152, 10339, 34844, "cbdee88081e4d69e5523d610c0297d02fab4f8505c40fe8885cf13f799fdf425"], "Run": [12564, 12115, 40401, "1eba825eee8ad0059012c165cf7bc54cc2fff178b72a5ceabb1149c869370727"]}, {"Example": [79, 1113, 2834, "2931e83c8f0cbe8566ad391bb3b697fa725fc5f5216da578ff6529d5f604c01d"], "Library": [1271, 15391, 55845, "2bf774d05a4406c681a594f57baca7286772edd4417494e8b631b0766be14601"], "Run": [16737, 16234, 58981, "577e5783c748d9aaa063da36af037507e49eda576bd8b66cf5f2ac58c1da3c18"]}]
+const posted=["2027-01-02T06:44:56.752980+00:00","2027-01-02T02:15:32Z", "2027-01-02T00:16:11Z", "2027-01-01T01:52:58Z", "2026-12-31T16:12:51Z", "2026-12-31T16:12:51Z"]
+const entries=[{"Example": [77, 1716, 4795, "6cbf6ba6b1d609fb102001ac0e816f1229c43f25f7d025638f1175eb21932a8a"], "Library": [3615, 13513, 50863, "d38b911466a94e32abc11c8f822881692e77e76528dd4fb5ec23b6964210754b"], "Run": [17201, 15352, 61340, "15481e315408628eb97216e430028434d29f07af38de66c27266046c51e53f3e"]},{"Example": [52, 1013, 2576, "e9414c7220292916638cc6425814eb20c8a0a4e199c19796ff4b4b862bb9e87a"], "Library": [1117, 11212, 34930, "e3186e6d6a4381489e93d536a404f70db3ea6da3fc0c70b39e6d4a88efe979e4"], "Run": [14580, 12344, 39075, "ce41f4556076debd94f16989de8786cb3530f7ea99efdcf1edda057251a68c89"]}, {"Example": [48, 373, 751, "efc08d6a127472bc452c9b80de2d7494bc8ac4e0c3c2a143136fea8fac181743"], "Library": [469, 11010, 39422, "272542643d6a6f86afb623a7e123180917e9e81e69bd02d7c0e03b092161a92f"], "Run": [11852, 12237, 43538, "8102fb7a3fceb0ce5331cc602b9c48e590ecf7f7c9e7af10815e94d5fb978104"]}, {"Example": [78, 2369, 6588, "2da85d31fcaadfbce93a941b55b3fb7ab689d5349c5063d4a1be830f74cb6b36"], "Library": [4188, 12951, 48742, "7d32178334808c5ede65b92ca8688309e16f2e9eed48cb956c263f9dc0db2dd3"], "Run": [17213, 15449, 60695, "6c8595ac49b535120871279e8afe45032db706511f84a75cba700e2f3f08ea02"]}, {"Example": [77, 1998, 5591, "3de03bb4369e17731887c92251fe555081e0300f08fa10604846ccd503fdb960"], "Library": [2152, 10339, 34844, "cbdee88081e4d69e5523d610c0297d02fab4f8505c40fe8885cf13f799fdf425"], "Run": [12564, 12115, 40401, "1eba825eee8ad0059012c165cf7bc54cc2fff178b72a5ceabb1149c869370727"]}, {"Example": [79, 1113, 2834, "2931e83c8f0cbe8566ad391bb3b697fa725fc5f5216da578ff6529d5f604c01d"], "Library": [1271, 15391, 55845, "2bf774d05a4406c681a594f57baca7286772edd4417494e8b631b0766be14601"], "Run": [16737, 16234, 58981, "577e5783c748d9aaa063da36af037507e49eda576bd8b66cf5f2ac58c1da3c18"]}]
 const cards=items.map(([name,lang,zip,size,short,long,clip],i)=>{
- const poster=clip?base+(i===2?name:zip)+'.png':'./'+name+'.webp'
+ const poster=clip&&name!=='Liquid'?base+(name==='Chronos'?name:zip)+'.png':'./'+name+'.webp'
  const card=document.createElement('article')
  card.id=name.toLowerCase()
- card.innerHTML='<button class="shot" aria-label="Xem '+name+'"><img alt="" src="'+poster+'"><span class="play">'+icon(clip?'play':'zoom')+'</span></button><div class="content"><div class="row"><h3><button>'+name+'</button></h3><span class="lang '+lang.toLowerCase()+'">'+lang+'</span></div><p>'+short+'</p><a class="btn get" aria-haspopup="dialog" href="'+('./'+(i===0?'Switchyard':zip))+'.zip" download="'+name+'.zip" aria-label="Tải '+name+'">'+icon('down')+'Tải miễn phí<small>Chọn tệp ▾</small></a></div>'
+ card.innerHTML='<button class="shot" aria-label="Xem '+name+'"><img alt="" src="'+poster+'"><span class="play">'+icon(clip?'play':'zoom')+'</span></button><div class="content"><div class="row"><h3><button>'+name+'</button></h3><span class="lang '+lang.toLowerCase()+'">'+lang+'</span></div><p>'+short+'</p><a class="btn get" aria-haspopup="dialog" href="'+('./'+(name==='Switchyard'?'Switchyard':zip))+'.zip" download="'+name+'.zip" aria-label="Tải '+name+'">'+icon('down')+'Tải miễn phí<small>Chọn tệp ▾</small></a></div>'
  const stamp=document.createElement('time')
  stamp.dateTime=posted[i]
  stamp.textContent='Đăng ngày '+new Date(posted[i]).toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric'})
@@ -377,9 +378,9 @@ const cards=items.map(([name,lang,zip,size,short,long,clip],i)=>{
   $('.desc').textContent=short+' '+long
   $('#download').replaceChildren(card.querySelector('.get').cloneNode(true))
   $('#download .get').onclick=e=>choose(e,i)
-  if(i===0)$('#download').insertAdjacentHTML('beforeend','<a class="offline" href="'+base+'Switchyard23.zip">Tải bản ngoại tuyến · 777 KB</a>')
+  if(name==='Switchyard')$('#download').insertAdjacentHTML('beforeend','<a class="offline" href="'+base+'Switchyard23.zip">Tải bản ngoại tuyến · 777 KB</a>')
   const media=document.createElement(clip?'video':'img')
-  if(clip){media.controls=true;media.playsInline=true;media.poster=poster;media.src=base+clip+'.mp4';media.setAttribute('aria-label','Demo '+name)}
+  if(clip){media.controls=true;media.playsInline=true;media.poster=poster;media.src=(name==='Liquid'?'./':base)+clip+'.mp4';media.setAttribute('aria-label','Demo '+name)}
   else{media.src=poster;media.alt='Giao diện '+name}
   $('#media').replaceChildren(media)
   dialog.showModal()
@@ -568,7 +569,7 @@ function choose(e,i){
    finally{delete a.dataset.busy}
   }
  }
- if(i===0) link(base+'Switchyard23.zip','Switchyard-offline.zip','ZIP · Ngoại tuyến','777 KB · Kèm hình và âm thanh')
+ if(name==='Switchyard') link(base+'Switchyard23.zip','Switchyard-offline.zip','ZIP · Ngoại tuyến','777 KB · Kèm hình và âm thanh')
  pick.showModal()
 }
 pick.onclose=()=>{for(const a of pick.querySelectorAll('a'))if(a.protocol==='blob:'){const url=a.href;setTimeout(()=>URL.revokeObjectURL(url),60000)}}
@@ -606,13 +607,13 @@ for(const ch of 'Trieu-UI'){
 }
 $('#word').innerHTML='<svg viewBox="0 0 '+offset+' 11" shape-rendering="crispEdges" aria-hidden="true">'+letters+'</svg>'
 const sprites=[]
-const colors=[['#553046','#855065','#719ceb'],['#8d423d','#db7956','#ff94ac'],['#30233e','#5a4477','#b9adf9'],['#7d5446','#efab55','#ffe395'],['#5d3151','#9e6096','#f78ab2'],['#273353','#485884','#83ccbc'],['#8f4c4d','#d68066','#a9c4ff'],['#453053','#8c6394','#ffad6f']]
+const colors=[['#553046','#855065','#719ceb'],['#8d423d','#db7956','#ff94ac'],['#30233e','#5a4477','#b9adf9'],['#22475e','#3087a5','#6cedff'],['#7d5446','#efab55','#ffe395'],['#5d3151','#9e6096','#f78ab2'],['#273353','#485884','#83ccbc'],['#8f4c4d','#d68066','#a9c4ff'],['#453053','#8c6394','#ffad6f']]
 function buddy(parent,i){
  const b=document.createElement('button'),c=document.createElement('canvas')
- b.className='buddy';b.dataset.say=['Xin chào!','Nghe nhạc nhé?','Mình là Mây!','Lên tàu thôi!','Gõ thử nào!','Tích tắc!','Mở quạt nhé!','Đi cùng mình!'][i]
- b.setAttribute('aria-label','Chào '+['An','Mi','Mây','Bo','Na','Ken','Thư','Minh'][i])
+ b.className='buddy';b.dataset.say=['Xin chào!','Nghe nhạc nhé?','Mình là Mây!','Lướt sóng nào!','Lên tàu thôi!','Gõ thử nào!','Tích tắc!','Mở quạt nhé!','Đi cùng mình!'][i]
+ b.setAttribute('aria-label','Chào '+['An','Mi','Mây','Lam','Bo','Na','Ken','Thư','Minh'][i])
  c.width=32;c.height=34;b.append(c);parent.append(b)
- const g=c.getContext('2d'),[hair,shine,shirt]=colors[i],ink='#40283f',skin='#ffdbb8',girl=[1,2,4,6].includes(i)
+ const g=c.getContext('2d'),[hair,shine,shirt]=colors[i],ink='#40283f',skin='#ffdbb8',girl=[1,2,3,5,7].includes(i)
  let until=0,timer
  function rect(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
  function line(pattern,x,y,map){
@@ -654,8 +655,8 @@ function buddy(parent,i){
  }else{
  rect(11,3,5,3,hair);rect(10,2,4,2,ink);rect(7,9,4,2,shine)
  }
- if(i===3||i===7){rect(7,4,18,4,ink);rect(9,3,14,4,shirt);rect(5,7,21,2,ink);rect(14,4,4,3,'#fff2a8')}
- if(i===2||i===6)line('o...o/oo.oo/opopo/ooooo',19,2,{o:ink,p:shirt})
+ if(i===4||i===8){rect(7,4,18,4,ink);rect(9,3,14,4,shirt);rect(5,7,21,2,ink);rect(14,4,4,3,'#fff2a8')}
+ if(i===2||i===7)line('o...o/oo.oo/opopo/ooooo',19,2,{o:ink,p:shirt})
  if(wave)line('.pp.pp./ppppppp/ppppppp/.ppppp./..ppp../...p...',25,5+Math.round(Math.sin(t*.45)),{p:'#eb507f'})
  g.restore()
  }
